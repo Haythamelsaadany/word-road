@@ -1,0 +1,47 @@
+name: Build Word Road (Android APK + iPhone web app)
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk WordRoad.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: WordRoad-APK, path: WordRoad.apk }
+      - name: Publish APK as a direct download (Releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest WordRoad.apk --title "Word Road · طريق الكلمات (latest build)" --notes "Download WordRoad.apk below and install it on Android. iPhone: open the web app link from Safari and Add to Home Screen. © 2026 Techno Logic — Haytham Elsaadany — 01223999366 · 01066774623" --latest
+  iphone-web-app:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: www }
+      - id: deploy
+        uses: actions/deploy-pages@v4

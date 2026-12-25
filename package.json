@@ -1,0 +1,24 @@
+{
+  "name": "word-road",
+  "version": "4.0.0",
+  "description": "Word Road · طريق الكلمات — spelling adventure (Techno Logic)",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo ok"
+  },
+  "keywords": [],
+  "author": "Haytham Elsaadany - Techno Logic",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^4.1.1",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.4",
+    "@fontsource/cairo": "^6.0.0",
+    "@fontsource/fredoka": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.4"
+  }
+}

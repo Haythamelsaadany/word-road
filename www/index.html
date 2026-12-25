@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2440">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Word Road">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Word Road · طريق الكلمات</title>
+<meta name="claude:search" content="A cartoon word-spelling adventure across seven worlds — a road trip, a city, ancient Egypt, a jungle, under the sea, a snowy mountain and outer space. Each obstacle can be solved in English or Arabic. Every obstacle is solved by spelling the right English word from letter tiles, like KEY to open the car, BRIDGE to cross a river or SHIELD to stop a meteor. Bright illustrated scenes, timed danger scenes, helpers that cost coins from your balance (reveal a letter, remove extra letters), coins for each solved obstacle — 3 for English, 2 for Arabic — and stars. Similar to spelling puzzle games for learning English vocabulary.">
+<style>
+@font-face{font-family:'Fredoka';font-weight:500;font-display:swap;src:url(fonts/fredoka-latin-500-normal.woff2) format('woff2');}
+@font-face{font-family:'Fredoka';font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');}
+@font-face{font-family:'Fredoka';font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Cairo';font-weight:600;font-display:swap;src:url(fonts/cairo-arabic-600-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF;}
+@font-face{font-family:'Cairo';font-weight:700;font-display:swap;src:url(fonts/cairo-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF;}
+@font-face{font-family:'Cairo';font-weight:600;font-display:swap;src:url(fonts/cairo-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF;}
+@font-face{font-family:'Cairo';font-weight:700;font-display:swap;src:url(fonts/cairo-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF;}
+</style>
+<style>
+:root{--ink:#1d2340;--tile:#ffcf3f;--tile2:#ff9f1c;--ok:#2ec46d;--bad:#ff4d5e;--cream:#fff7e6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden}
+body{height:100vh;height:100dvh}
+body{font-family:Fredoka,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--cream);display:flex;flex-direction:column}
+.ar{font-family:Cairo,"Segoe UI",sans-serif;direction:rtl}
+button{font-family:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{flex:none;display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:#1d2340;color:#fff}
+#top h1{font-size:19px;font-weight:700;margin-right:auto;line-height:1}
+#top h1 small{display:block;font-size:12px;opacity:.7;font-family:Cairo,sans-serif;font-weight:600}
+.pill{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 10px;font-weight:600;font-size:14px;white-space:nowrap}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer;flex:none}
+</style>
+<div id="top">
+  <h1 id="ttl">Word Road<small id="ttlAr">طريق الكلمات</small></h1>
+  <span class="pill" id="lvl">1 / 12</span>
+  <span class="pill" id="pts" title="رصيدك">🪙 10</span><span class="pill" id="coins">★ 0</span>
+  <button class="ib" id="mapBtn" aria-label="Map">🗺</button>
+  <button class="ib" id="snd" aria-label="Sound">🔊</button>
+</div>
+
+<style>
+#stage{position:relative;flex:1 1 0;min-height:130px;max-height:118vw;background:#5ec8ff;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bubble{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border-radius:18px;padding:8px 16px;font-weight:600;font-size:17px;box-shadow:0 6px 0 rgba(0,0,0,.12);width:max-content;max-width:92%;text-align:center}
+#bubble .ar{display:block;font-size:14px;color:#5a6290}
+#danger{display:none;height:10px;border-radius:6px;background:#eee;margin-top:6px;overflow:hidden}
+#danger i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf3f,#ff4d5e)}
+#danger.frozen i{background:#7fd3ff}
+#flash{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:clamp(38px,11vw,86px);font-weight:700;color:#fff;text-shadow:0 5px 0 #1d2340,0 0 30px #ffcf3f;opacity:0;transform:scale(.6);transition:all .35s cubic-bezier(.2,1.6,.4,1);text-align:center}
+#flash.on{opacity:1;transform:scale(1)}
+</style>
+<div id="stage">
+  <svg id="scene" viewBox="0 0 800 400" preserveAspectRatio="xMidYMax meet"></svg>
+  <div id="bubble"><span id="bTxt"></span><div id="danger"><i id="dBar"></i></div></div>
+  <div id="flash"></div>
+</div>
+
+<style>
+#play{flex:0 0 auto;background:var(--cream);padding:8px 8px max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center;border-top:5px solid #ffcf3f}
+#slots,#tiles{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.slot{width:var(--ss,52px);height:calc(var(--ss,52px)*1.15);border-radius:12px;border:3px dashed #c9b48a;display:flex;align-items:center;justify-content:center;font-size:calc(var(--ss,52px)*.55);font-weight:700;background:#fff;transition:background .2s,border-color .2s}
+.slot.f{border-style:solid;border-color:#1d2340;cursor:pointer}
+.slot.lk{border-color:#2f7bff;color:#2f7bff}
+.slot.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.slot.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.tile{width:var(--ts,56px);height:calc(var(--ts,56px)*1.05);border-radius:14px;border:0;background:linear-gradient(var(--tile),var(--tile2));box-shadow:0 4px 0 #c76a00;font:700 calc(var(--ts,56px)*.52) Fredoka,sans-serif;color:#1d2340;cursor:pointer;transition:transform .1s,opacity .25s}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 #c76a00}
+.tile.used{opacity:.18;pointer-events:none}
+.tile.gone{opacity:0;transform:scale(.3);pointer-events:none}
+.tile:focus-visible,.slot:focus-visible,button:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
+#helpers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(560px,100%)}
+.hp{border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #e2d3b0;padding:4px 2px;min-height:46px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#1d2340}
+.hp b{font-size:17px;line-height:1}
+.hp span{font-size:11px;font-weight:600}
+.hp em{font-style:normal;font-size:11px;color:#b07800;font-weight:700}
+.hp.poor em{color:#d1213d}
+#pts{background:#fff4d6;color:#7a5200;font-weight:800;transition:transform .2s}
+#pts.bump{transform:scale(1.25)}#pts.down{background:#ffe1e4;color:#b11d2c}
+.fly{position:fixed;z-index:60;font-weight:900;font-size:26px;pointer-events:none;animation:fly 1.3s ease-out forwards;text-shadow:0 2px 6px rgba(0,0,0,.25)}
+@keyframes fly{from{opacity:1;transform:translate(-50%,0) scale(1)}to{opacity:0;transform:translate(-50%,-90px) scale(1.3)}}
+.hp:disabled{opacity:.35;cursor:default}
+.hp:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #e2d3b0}
+#langbar{display:flex;align-items:center;gap:6px;background:#efe4cc;border-radius:999px;padding:4px}
+#langbar button{border:0;border-radius:999px;padding:6px 14px;font:600 15px Fredoka,sans-serif;background:none;color:#1d2340;cursor:pointer;min-height:36px}
+#langbar button.ar{font-family:Cairo,sans-serif}
+#langbar button.sel{background:#1d2340;color:#fff}
+#lgNote{font-size:12px;color:#7a6a4a;padding:0 8px}
+#slots.rtl{direction:rtl}
+.tile.art,.slot.art{font-family:Cairo,sans-serif}
+.hp.spent em{color:#999}
+.hp.spent b{filter:grayscale(1)}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .4s}
+</style>
+<div id="play">
+  <div id="langbar"><button id="lgEn" class="sel">English</button><button id="lgAr" class="ar">عربي</button><span id="lgNote" class="ar"></span></div>
+  <div id="slots"></div>
+  <div id="tiles"></div>
+  <div id="helpers">
+    <button class="hp" id="hMean"><b>💡</b><span>Meaning</span><em>×1</em></button>
+    <button class="hp" id="hHear"><b>🔊</b><span>Hear</span><em>×1</em></button>
+    <button class="hp" id="hClean"><b>🧹</b><span>Clean</span><em>×1</em></button>
+    <button class="hp" id="hLetter"><b>🔤</b><span>Letter</span><em>×1</em></button>
+    <button class="hp" id="hFreeze"><b>❄️</b><span>Freeze</span><em>×1</em></button>
+    <button class="hp" id="hSkip"><b>⏭</b><span>Skip</span><em>×1</em></button>
+  </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(15,18,40,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.card{background:#fff;border-radius:26px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.2);max-height:92vh;overflow:auto}
+.card h2{font-size:28px;margin-bottom:6px;line-height:1.1}
+.card p{font-size:15px;color:#4a5280;margin:6px 0}
+.card .big{font-size:42px;letter-spacing:6px;color:#ffb400;margin:4px 0}
+.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.tb{border:0;border-radius:999px;padding:12px 20px;font:600 16px Fredoka,sans-serif;background:#1d2340;color:#fff;cursor:pointer;min-height:44px}
+.tb.alt{background:#efe4cc;color:#1d2340}
+.copy{font-size:11px;color:#8a90b0;margin-top:12px;line-height:1.5}
+.worlds{display:grid;gap:10px;margin-top:10px;text-align:left}
+.wcard{border:0;border-radius:20px;padding:14px;display:flex;gap:12px;align-items:center;color:#fff;cursor:pointer;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.wcard .wi{font-size:38px}
+.wcard b{display:block;font-size:18px}
+.wcard small{display:block;font-size:13px;opacity:.9}
+.wcard.locked{filter:grayscale(1);opacity:.55;cursor:default}
+.lvgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.lv{border:0;border-radius:14px;aspect-ratio:1;background:#fff4d6;box-shadow:0 4px 0 #e2d3b0;font:700 20px Fredoka,sans-serif;color:#1d2340;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lv small{font-size:11px;color:#ffb400;letter-spacing:1px}
+.lv.locked{opacity:.35;cursor:default}
+.lv.cur{background:#ffcf3f}
+</style>
+<div class="ov on" id="ovStart"><div class="card">
+  <h2>Word Road 🚗</h2>
+  <p class="ar">رحلة في 7 عوالم! كل مشكلة بتتحل بكلمة. اكتبها بالإنجليزي، ولو صعبة عليك حلّها بالعربي.</p>
+  <p>Spell the right word to get past every obstacle.</p>
+  <p class="ar" style="background:#fff4d6;border-radius:12px;padding:8px 10px;font-size:14px">🪙 رصيدك بيبدأ بـ 10. الحل بالإنجليزي <b>+3</b>، بالعربي <b>+2</b>. كل مساعدة بتتخصم من رصيدك: 💡🔊🧹❄️ بـ 1، 🔤 بـ 2، ⏭ بـ 3.</p>
+  <div class="worlds" id="worldList"></div>
+  <div class="copy">© 2026 Techno Logic — Haytham Elsaadany<br>01223999366 · 01066774623</div>
+</div></div>
+<div class="ov" id="ovLevels"><div class="card">
+  <h2 id="lvTitle">Road Trip</h2>
+  <p class="ar" id="lvAr"></p>
+  <div class="lvgrid" id="lvGrid"></div>
+  <div class="row"><button class="tb alt" id="lvBack">← Worlds</button></div>
+</div></div>
+<div class="ov" id="ovWorld"><div class="card">
+  <h2 id="wwTitle">World complete!</h2>
+  <div class="big" id="wwStars">★★★</div>
+  <p id="wwTxt"></p>
+  <p class="ar" id="wwAr"></p>
+  <div class="row"><button class="tb" id="wwNext">Next world ▶</button><button class="tb alt" id="wwMap">🗺 Worlds</button></div>
+</div></div>
+<div class="ov" id="ovMsg"><div class="card">
+  <h2 id="mTitle"></h2><p id="mTxt"></p><p class="ar" id="mAr"></p>
+  <div class="row"><button class="tb" id="mOk">OK</button></div>
+</div></div>
+
+<script>
+{
+const NS="http://www.w3.org/2000/svg";
+const svg=document.getElementById("scene");
+const $=id=>document.getElementById(id);
+const el=(tag,a={},p=svg)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const tween=(ms,fn,ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2)=>new Promise(r=>{const t0=performance.now();const f=now=>{const p=Math.min(1,(now-t0)/ms);fn(ease(p));p<1?requestAnimationFrame(f):r()};requestAnimationFrame(f)});
+const lerp=(a,b,t)=>a+(b-a)*t;
+const easeIn=t=>t*t,easeOut=t=>1-Math.pow(1-t,3),lin=t=>t;
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+try{muted=localStorage.getItem("wr_muted")==="1"}catch(e){}
+const beep=(f,d,type="triangle",v=.15,delay=0)=>{if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}};
+const SFX={tap:()=>beep(660,.08),ok:()=>[523,659,784,1046].forEach((f,i)=>beep(f,.18,"triangle",.14,i*.08)),bad:()=>{beep(200,.25,"sawtooth",.1);beep(150,.3,"sawtooth",.08,.1)},
+  honk:()=>{beep(330,.25,"square",.08);beep(330,.25,"square",.08,.32)},pop:()=>beep(880,.1,"sine",.12),coin:()=>{beep(988,.08,"square",.06);beep(1319,.15,"square",.06,.08)},
+  win:()=>[0,4,7,12,16,19,24].forEach((s,i)=>beep(392*Math.pow(2,s/12),.25,"triangle",.12,i*.1)),whoosh:()=>beep(300,.4,"sawtooth",.05),
+  boom:()=>{beep(80,.4,"sawtooth",.15);beep(60,.5,"square",.08,.05)},music:()=>[0,3,5,7,10,12].forEach((s,i)=>beep(523*Math.pow(2,s/12),.2,"sine",.1,i*.12))};
+const say=(text,lng,rate)=>{if(muted)return;const T=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;
+  if(T){T.stop().catch(()=>{}).finally(()=>T.speak({text,lang:lng,rate:Math.min(1,rate+.15)}).catch(()=>{}));return}
+  try{const u=new SpeechSynthesisUtterance(text);u.lang=lng;u.rate=rate;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+const speak=(w,slow)=>say(slow?w.split("").join(", ")+". "+w.toLowerCase():w.toLowerCase(),"en-US",slow?.7:.8);
+
+/* ---------- backgrounds ---------- */
+let world,objs,car,walker,rocket;
+const ROAD=300;
+function base(theme){
+  svg.innerHTML="";
+  const T=theme,night=["night","space","desertnight"].includes(T);
+  const skyA={road:"#5ec8ff",night:"#141a3a",city:"#7cc6ff",jungle:"#7fd6a0",space:"#070818",desert:"#ffb35c",desertnight:"#10163a",tomb:"#2a1a0e",beach:"#5ec8ff",sea:"#0a3d7a",snow:"#9fd4f5"}[T]||"#5ec8ff";
+  const skyB={road:"#c9f0ff",night:"#3a2f6a",city:"#ffd6a8",jungle:"#d8ffd0",space:"#24124a",desert:"#ffe6a8",desertnight:"#40306a",tomb:"#5a3a1e",beach:"#d6f4ff",sea:"#2a8fd9",snow:"#f2fbff"}[T]||"#c9f0ff";
+  const defs=el("defs");
+  defs.innerHTML=`<linearGradient id="gsky" x1="0" x2="0" gradientUnits="userSpaceOnUse" y1="-300" y2="300"><stop offset="0" stop-color="${skyA}"/><stop offset="1" stop-color="${skyB}"/></linearGradient>
+  <linearGradient id="gwater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb6ff"/><stop offset="1" stop-color="#1f6fd1"/></linearGradient>
+  <radialGradient id="gplanet" cx=".35" cy=".35"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="#c2412f"/></radialGradient>`;
+  el("rect",{x:-200,y:-1200,width:1200,height:1600,fill:"url(#gsky)"});
+  if(night){for(let i=0;i<70;i++)el("circle",{cx:(i*137)%900-50,cy:(i*61)%420-180,r:i%7?1.4:2.4,fill:"#fff",opacity:.8})}
+  if(T==="night")el("circle",{cx:680,cy:70,r:30,fill:"#fff8d6"});
+  if(T==="road"||T==="jungle"){el("circle",{cx:690,cy:70,r:38,fill:"#ffe066"});[[120,70],[420,50],[600,120]].forEach(([x,y])=>{const g=el("g",{transform:`translate(${x},${y})`});[[0,0,22],[24,-10,28],[52,0,22]].forEach(([a,b,r])=>el("circle",{cx:a,cy:b,r,fill:"#fff"},g))})}
+  if(T==="road"||T==="night"){
+    el("path",{d:"M-200 260 Q 100 170 260 250 T 560 240 T 1000 250 V 300 H -200 Z",fill:night?"#2a5a4a":"#7bd66b"});
+    el("path",{d:"M-200 280 Q 200 220 420 275 T 1000 270 V 300 H -200 Z",fill:night?"#1f4a3c":"#5cc25a"});
+    el("rect",{x:-200,y:ROAD,width:1200,height:100,fill:night?"#2c2c3a":"#4a4f63"});
+    for(let x=-190;x<1000;x+=70)el("rect",{x,y:ROAD+38,width:40,height:6,rx:3,fill:"#ffd84a",opacity:.9});
+    el("rect",{x:-200,y:ROAD,width:1200,height:6,fill:night?"#3a3a4c":"#6a7088"});
+  }else if(T==="city"){
+    el("circle",{cx:650,cy:90,r:40,fill:"#ffe066"});
+    const cols=["#6d7bd9","#8e6dd9","#4f9bd9","#d96d8e","#5ab3a8"];
+    for(let i=0;i<9;i++){const x=-180+i*130,h=120+((i*53)%110);el("rect",{x,y:ROAD-h,width:110,height:h,fill:cols[i%5],opacity:.55})}
+    for(let i=0;i<8;i++){const x=-120+i*140,h=90+((i*71)%90);const b=el("rect",{x,y:ROAD-h,width:100,height:h,fill:cols[(i+2)%5],stroke:"#1d2340","stroke-width":3});
+      for(let r=0;r<Math.floor(h/34);r++)for(let c=0;c<3;c++)el("rect",{x:x+12+c*30,y:ROAD-h+12+r*34,width:16,height:20,fill:"#fff3a8",opacity:.85})}
+    el("rect",{x:-200,y:ROAD,width:1200,height:100,fill:"#b9b2a3"});
+    for(let x=-190;x<1000;x+=60)el("rect",{x,y:ROAD+2,width:58,height:40,fill:"#cfc8b8",stroke:"#a59d8c","stroke-width":2});
+    el("rect",{x:-200,y:ROAD+44,width:1200,height:60,fill:"#4a4f63"});
+  }else if(T==="jungle"){
+    for(let i=0;i<10;i++){const x=-180+i*110;el("rect",{x:x+30,y:120,width:22,height:190,fill:"#6b4423"});el("circle",{cx:x+41,cy:120,r:58,fill:i%2?"#2f9e4f":"#3fb55e",stroke:"#1d5c30","stroke-width":4})}
+    el("rect",{x:-200,y:ROAD,width:1200,height:100,fill:"#6fbf4a"});
+    el("path",{d:`M-200 ${ROAD+20} Q 200 ${ROAD+5} 400 ${ROAD+22} T 1000 ${ROAD+18} V ${ROAD+70} H -200 Z`,fill:"#c99a5b"});
+    for(let i=0;i<14;i++)el("path",{d:`M${-180+i*80} ${ROAD} q 10 -26 20 0 q 10 -20 20 0`,fill:"#3fb55e"});
+  }else if(T==="desert"||T==="desertnight"){
+    if(T==="desert")el("circle",{cx:690,cy:70,r:44,fill:"#fff1a8"});else el("circle",{cx:680,cy:70,r:28,fill:"#fff8d6"});
+    el("path",{d:`M560 ${ROAD} L650 ${ROAD-110} L740 ${ROAD} Z M680 ${ROAD} L740 ${ROAD-60} L800 ${ROAD} Z`,fill:night?"#6a5a3a":"#e8b860",opacity:.8});
+    el("path",{d:`M-200 ${ROAD-10} Q 100 ${ROAD-50} 300 ${ROAD-5} T 1000 ${ROAD-10} V 400 H -200 Z`,fill:night?"#5a4a3a":"#f2c879"});
+    el("path",{d:`M-200 ${ROAD+30} Q 200 ${ROAD+5} 450 ${ROAD+35} T 1000 ${ROAD+28} V 400 H -200 Z`,fill:night?"#4a3c2e":"#e8b860"});
+    if(T==="desert")[[100,ROAD-20],[230,ROAD-5]].forEach(([x,y])=>emoji(x,y,"🌵",40,svg));
+  }else if(T==="tomb"){
+    for(let i=0;i<8;i++)el("rect",{x:-180+i*130,y:-200,width:120,height:ROAD+200,fill:i%2?"#5a3a1e":"#4a2e16",stroke:"#2a1a0e","stroke-width":4});
+    ["𓂀","𓆣","𓃭","𓅓"].forEach((h,i)=>{const t=el("text",{x:80+i*190,y:150,"font-size":46,fill:"#e0b860",opacity:.6,"text-anchor":"middle"});t.textContent=h});
+    el("rect",{x:-200,y:ROAD,width:1200,height:100,fill:"#7a5a3a"});
+  }else if(T==="beach"){
+    el("circle",{cx:120,cy:70,r:40,fill:"#ffe066"});
+    el("rect",{x:-200,y:ROAD-20,width:1200,height:120,fill:"url(#gwater)"});
+    el("path",{d:`M-200 ${ROAD-20} H470 Q500 ${ROAD+10} 450 ${ROAD+100} H-200 Z`,fill:"#f2d48a"});
+    for(let i=0;i<6;i++)el("path",{d:`M${520+i*80} ${ROAD+(i%2)*20} q14 -8 28 0 t28 0`,fill:"none",stroke:"#bfeaff","stroke-width":3});
+  }else if(T==="sea"){
+    for(let i=0;i<5;i++)el("path",{d:`M${-150+i*220} -200 L${-80+i*220} ${ROAD} L${-30+i*220} ${ROAD} Z`,fill:"#fff",opacity:.05});
+    el("path",{d:`M-200 ${ROAD+20} Q 200 ${ROAD} 450 ${ROAD+25} T 1000 ${ROAD+20} V 400 H -200 Z`,fill:"#e8d39a"});
+    for(let i=0;i<12;i++)el("path",{d:`M${-180+i*95} ${ROAD+30} q -14 -40 0 -80 q 14 -40 0 -70`,fill:"none",stroke:i%2?"#2bb14d":"#1f8f3a","stroke-width":8,"stroke-linecap":"round"});
+    [[150,ROAD-120,"🐠"],[690,ROAD-220,"🐟"]].forEach(([x,y,e])=>emoji(x,y,e,34,svg));
+  }else if(T==="snow"){
+    el("path",{d:`M-200 ${ROAD-40} L0 ${ROAD-170} L180 ${ROAD-60} L360 ${ROAD-200} L560 ${ROAD-70} L740 ${ROAD-190} L1000 ${ROAD-50} V ${ROAD} H -200 Z`,fill:"#d6ecfa"});
+    el("path",{d:`M-30 ${ROAD-150} L0 ${ROAD-170} L30 ${ROAD-150} Z M330 ${ROAD-180} L360 ${ROAD-200} L390 ${ROAD-180} Z M710 ${ROAD-170} L740 ${ROAD-190} L770 ${ROAD-170} Z`,fill:"#fff"});
+    for(let i=0;i<7;i++){const x=-150+i*160;el("path",{d:`M${x} ${ROAD} l26 -70 l26 70 Z M${x+6} ${ROAD-40} l20 -56 l20 56 Z`,fill:"#2f8f5a",stroke:"#1d5c3a","stroke-width":2});el("path",{d:`M${x+14} ${ROAD-60} l12 -36 l12 36 Z`,fill:"#fff"})}
+    el("rect",{x:-200,y:ROAD,width:1200,height:100,fill:"#fbfeff"});el("rect",{x:-200,y:ROAD,width:1200,height:5,fill:"#d6ecfa"});
+  }else if(T==="space"){
+    el("circle",{cx:120,cy:40,r:46,fill:"url(#gplanet)"});el("ellipse",{cx:120,cy:40,rx:74,ry:14,fill:"none",stroke:"#ffd6a8","stroke-width":4,opacity:.8});
+    el("path",{d:`M-200 ${ROAD+10} Q 100 ${ROAD-20} 300 ${ROAD+5} T 1000 ${ROAD} V 400 H -200 Z`,fill:"#8f8aa8"});
+    for(let i=0;i<9;i++)el("ellipse",{cx:-150+i*130,cy:ROAD+40+(i%3)*15,rx:26,ry:9,fill:"#6f6a88"});
+  }
+  world=el("g");objs=el("g",{},world);
+}
+
+/* ---------- characters ---------- */
+function makeCar(x,inside=true){
+  const g=el("g",{},world);
+  g.innerHTML=`<g class="body">
+    <path d="M10 -20 Q10 -52 40 -56 L58 -84 Q64 -92 78 -92 L118 -92 Q130 -92 138 -80 L156 -56 Q178 -54 180 -30 L180 -12 Q180 -4 172 -4 L18 -4 Q10 -4 10 -12 Z" fill="#ff4d5e" stroke="#1d2340" stroke-width="4"/>
+    <path d="M66 -58 L80 -82 L104 -82 L104 -58 Z" fill="#bfeaff" stroke="#1d2340" stroke-width="3"/>
+    <path d="M112 -58 L112 -82 L128 -82 L144 -58 Z" fill="#bfeaff" stroke="#1d2340" stroke-width="3"/>
+    <g class="drv" opacity="${inside?1:0}"><circle cx="92" cy="-66" r="11" fill="#ffd3a8" stroke="#1d2340" stroke-width="2.5"/><path d="M80 -72 Q92 -86 104 -72 Z" fill="#2f7bff" stroke="#1d2340" stroke-width="2"/><circle cx="96" cy="-66" r="2" fill="#1d2340"/></g>
+    <rect class="door" x="64" y="-54" width="46" height="40" rx="6" fill="#ff6b78" stroke="#1d2340" stroke-width="3"/>
+    <rect x="96" y="-38" width="10" height="4" rx="2" fill="#1d2340"/>
+    <circle cx="176" cy="-34" r="6" fill="#ffe066" stroke="#1d2340" stroke-width="2"/>
+    <rect x="4" y="-26" width="10" height="8" rx="3" fill="#ffb000" stroke="#1d2340" stroke-width="2"/></g>
+  <g class="w1"><circle r="18" fill="#1d2340"/><circle r="8" fill="#c8cde0"/><rect x="-2" y="-8" width="4" height="16" fill="#1d2340"/></g>
+  <g class="w2"><circle r="18" fill="#1d2340"/><circle r="8" fill="#c8cde0"/><rect x="-2" y="-8" width="4" height="16" fill="#1d2340"/></g>`;
+  const c={g,x,y:ROAD+40,tilt:0,wheelR:0,flat:false};
+  c.set=()=>{g.setAttribute("transform",`translate(${c.x} ${c.y}) rotate(${c.tilt} 95 -4)`);
+    g.querySelector(".w1").setAttribute("transform",`translate(48 -4) rotate(${c.wheelR})`);
+    g.querySelector(".w2").setAttribute("transform",`translate(146 -4) rotate(${c.wheelR}) ${c.flat?"scale(1.15 .55)":""}`)};
+  c.drive=async(to,ms,ease)=>{const x0=c.x,r0=c.wheelR;await tween(ms,t=>{c.x=lerp(x0,to,t);c.wheelR=r0+(c.x-x0)*2.2;c.set()},ease)};
+  c.set();return c;
+}
+function makeWalker(x,opts={}){
+  const g=el("g",{},world);const hat=opts.helmet?`<path d="M-24 -106 Q0 -140 24 -106 Z" fill="#e0c070" stroke="#1d2340" stroke-width="3"/><rect x="-28" y="-110" width="56" height="7" rx="3" fill="#c9a24a" stroke="#1d2340" stroke-width="2"/>`
+    :`<path d="M-23 -108 Q0 -136 23 -108 Z" fill="#2f7bff" stroke="#1d2340" stroke-width="3"/><rect x="10" y="-112" width="20" height="6" rx="3" fill="#2f7bff" stroke="#1d2340" stroke-width="2"/>`;
+  g.innerHTML=`<g class="bob">
+    <rect class="l1" x="-12" y="-34" width="10" height="34" rx="5" fill="#2f4bff" stroke="#1d2340" stroke-width="3"/>
+    <rect class="l2" x="2" y="-34" width="10" height="34" rx="5" fill="#2f4bff" stroke="#1d2340" stroke-width="3"/>
+    <rect class="shirt" x="-18" y="-80" width="36" height="50" rx="14" fill="${opts.shirt||"#ffcf3f"}" stroke="#1d2340" stroke-width="3"/>
+    <circle cx="0" cy="-102" r="22" fill="#ffd3a8" stroke="#1d2340" stroke-width="3"/>${hat}
+    <circle cx="8" cy="-102" r="3" fill="#1d2340"/><circle cx="-4" cy="-102" r="3" fill="#1d2340"/>
+    <path class="mouth" d="M-4 -92 Q3 -86 10 -92" fill="none" stroke="#1d2340" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="14" y="-74" width="9" height="30" rx="4.5" fill="#ffd3a8" stroke="#1d2340" stroke-width="2.5"/>
+    <g class="held"></g></g>`;
+  const w={g,x,y:ROAD+38,sc:1};w.set=()=>g.setAttribute("transform",`translate(${w.x} ${w.y}) scale(${w.sc})`);
+  w.walk=async(to,ms,ease=lin)=>{const x0=w.x,b=g.querySelector(".bob");await tween(ms,t=>{w.x=lerp(x0,to,t);b.setAttribute("transform",`translate(0 ${-Math.abs(Math.sin(t*ms/90))*5})`);w.set()},ease);b.removeAttribute("transform")};
+  w.set();return w;
+}
+function makeRocket(x,y){
+  const g=el("g",{},world);
+  g.innerHTML=`<g class="flame" opacity="0"><path d="M-14 0 Q0 60 14 0 Z" fill="#ff9f1c"/><path d="M-7 0 Q0 34 7 0 Z" fill="#ffe066"/></g>
+  <g class="legs" opacity="0"><path d="M-22 -6 L-40 14 M22 -6 L40 14" stroke="#1d2340" stroke-width="6" stroke-linecap="round"/></g>
+  <path d="M-26 0 L-26 -90 Q0 -150 26 -90 L26 0 Z" fill="#f2f4ff" stroke="#1d2340" stroke-width="4"/>
+  <path d="M-26 -10 L-46 10 L-26 0 Z M26 -10 L46 10 L26 0 Z" fill="#ff4d5e" stroke="#1d2340" stroke-width="3"/>
+  <circle cx="0" cy="-74" r="14" fill="#bfeaff" stroke="#1d2340" stroke-width="3"/><circle cx="0" cy="-72" r="7" fill="#ffd3a8"/>
+  <path d="M-26 -30 H26" stroke="#ff4d5e" stroke-width="6"/>`;
+  const r={g,x,y,rot:0};r.set=()=>g.setAttribute("transform",`translate(${r.x} ${r.y}) rotate(${r.rot})`);
+  r.fire=on=>g.querySelector(".flame").setAttribute("opacity",on?1:0);r.set();return r;
+}
+const txt=(x,y,s,size=30,fill="#fff",p=objs)=>{const t=el("text",{x,y,"font-size":size,"font-family":"Fredoka,sans-serif","font-weight":700,"text-anchor":"middle",fill,stroke:"#1d2340","stroke-width":5,"paint-order":"stroke"},p);t.textContent=s;return t};
+const emoji=(x,y,s,size=40,p=objs)=>{const t=el("text",{x,y,"font-size":size,"text-anchor":"middle"},p);t.textContent=s;return t};
+const moveEl=(e,x0,y0,x1,y1,ms,ease)=>tween(ms,t=>{e.setAttribute("transform",`translate(${lerp(x0,x1,t)} ${lerp(y0,y1,t)})`)},ease);
+const fade=(e,a,b,ms)=>tween(ms,t=>e.setAttribute("opacity",lerp(a,b,t)));
+const puff=(x,y,col="#fff")=>{const c=el("circle",{cx:x,cy:y,r:8,fill:col,opacity:.9},objs);tween(700,t=>{c.setAttribute("r",8+t*20);c.setAttribute("cy",y-t*30);c.setAttribute("opacity",.9*(1-t))}).then(()=>c.remove())};
+const confetti=(n=60,cx=400,cy=200)=>{for(let i=0;i<n;i++){const c=el("rect",{x:cx,y:cy,width:8,height:12,fill:["#ff4d5e","#ffcf3f","#2ec46d","#2f7bff","#ff7ad9"][i%5]},world);const a=Math.random()*Math.PI*2,v=150+Math.random()*250;
+  tween(1400,t=>{c.setAttribute("x",cx+Math.cos(a)*v*t);c.setAttribute("y",cy+Math.sin(a)*v*t+300*t*t);c.setAttribute("opacity",1-t)},lin).then(()=>c.remove())}};
+const g=(x,y,html,p=objs)=>{const e=el("g",{transform:`translate(${x} ${y})`},p);e.innerHTML=html;return e};
+
+/* ======================= WORLDS & SCENES ======================= */
+const WORLDS=[
+{key:"road",name:"Road Trip",ar:"رحلة الطريق",icon:"🚗",color:"#ff6b4a",decoys:[0,0,0,2,2,2,2,3,3,3,4,4],scenes:[
+ {w:"KEY",ar:"مفتاح",say:"The car is locked. What opens it?",sayAr:"العربية مقفولة. إيه اللي بيفتحها؟",
+  setup(){car=makeCar(170,false);walker=makeWalker(330);this.lock=emoji(265,ROAD-12,"🔒",30)},enter(){},
+  async solve(){const k=emoji(330,ROAD-70,"🔑",34);await tween(700,t=>{k.setAttribute("x",lerp(330,265,t));k.setAttribute("y",lerp(ROAD-70,ROAD-14,t))});SFX.pop();k.remove();this.lock.textContent="🔓";await sleep(300);this.lock.remove();
+   await tween(500,t=>{walker.x=lerp(330,265,t);walker.set();walker.g.setAttribute("opacity",1-t)});car.g.querySelector(".drv").setAttribute("opacity",1);SFX.honk();await car.drive(950,1600,easeIn)}},
+ {w:"STOP",ar:"قف",say:"Red light ahead! Quick!",sayAr:"إشارة حمرا قدامك! بسرعة!",time:14,
+  setup(){const p=g(600,0,"");el("rect",{x:-5,y:ROAD-150,width:10,height:150,fill:"#1d2340"},p);el("rect",{x:-24,y:ROAD-215,width:48,height:110,rx:12,fill:"#1d2340"},p);
+   this.r=el("circle",{cx:0,cy:ROAD-190,r:14,fill:"#ff4d5e"},p);el("circle",{cx:0,cy:ROAD-160,r:14,fill:"#555"},p);this.gr=el("circle",{cx:0,cy:ROAD-130,r:14,fill:"#444"},p);
+   el("rect",{x:470,y:ROAD+2,width:12,height:96,fill:"#fff",opacity:.8},objs);car=makeCar(-220)},
+  async enter(){await car.drive(110,1600,easeOut)},
+  threat(p){car.x=lerp(110,300,p);car.wheelR=car.x*2.2;car.set()},
+  async solve(){SFX.bad();txt(car.x+100,ROAD-140,"SCREECH!",26);car.tilt=-3;car.set();await sleep(500);car.tilt=0;car.set();await sleep(400);
+   this.r.setAttribute("fill","#552");this.gr.setAttribute("fill","#2ec46d");txt(600,ROAD-235,"GO!",30,"#2ec46d");await sleep(600);await car.drive(950,1600,easeIn)}},
+ {w:"BRIDGE",ar:"كوبري",say:"A river blocks the road. What do you need?",sayAr:"نهر قاطع الطريق. محتاج إيه عشان تعدّي؟",
+  setup(){el("rect",{x:430,y:ROAD-4,width:200,height:110,fill:"url(#gwater)"},objs);for(let i=0;i<5;i++)el("path",{d:`M${440+i*38} ${ROAD+30+(i%2)*25} q10 -8 20 0 t20 0`,fill:"none",stroke:"#bfeaff","stroke-width":3},objs);car=makeCar(-220)},
+  async solve(){for(let i=0;i<8;i++){const p=el("rect",{x:430+i*25,y:ROAD+24,width:24,height:0,fill:"#b5753a",stroke:"#6b3e17","stroke-width":2},objs);SFX.pop();await tween(90,t=>{p.setAttribute("height",18*t);p.setAttribute("y",ROAD+24-9*t)})}
+   el("rect",{x:425,y:ROAD+4,width:210,height:6,fill:"#6b3e17"},objs);for(let i=0;i<=4;i++)el("rect",{x:428+i*50,y:ROAD-26,width:6,height:36,fill:"#6b3e17"},objs);await car.drive(950,2200,easeIn)}},
+ {w:"FUEL",ar:"وقود / بنزين",say:"Oh no, the tank is empty!",sayAr:"البنزين خلص! محتاج إيه؟",
+  setup(){car=makeCar(-220);this.gauge=g(330,120,`<rect x="-46" y="-30" width="92" height="56" rx="14" fill="#fff" stroke="#1d2340" stroke-width="4"/><text x="-32" y="18" font-size="16" font-weight="700" fill="#ff4d5e">E</text><text x="26" y="18" font-size="16" font-weight="700" fill="#2ec46d">F</text><line class="nd" x1="0" y1="16" x2="-26" y2="-6" stroke="#1d2340" stroke-width="5" stroke-linecap="round"/>`)},
+  async enter(){await car.drive(160,1800,easeOut);for(let i=0;i<3;i++){puff(car.x+8,car.y-20);await sleep(250)}},
+  async solve(){const p=g(520,0,`<rect x="0" y="${ROAD-110}" width="60" height="110" rx="10" fill="#2ec46d" stroke="#1d2340" stroke-width="4"/><rect x="10" y="${ROAD-98}" width="40" height="28" rx="6" fill="#fff" stroke="#1d2340" stroke-width="3"/><text x="30" y="${ROAD-78}" text-anchor="middle" font-size="16">⛽</text>`);
+   p.setAttribute("opacity",0);await fade(p,0,1,400);const nd=this.gauge.querySelector(".nd");SFX.pop();await tween(1200,t=>{const a=lerp(-140,-40,t)*Math.PI/180;nd.setAttribute("x2",Math.cos(a)*30);nd.setAttribute("y2",16+Math.sin(a)*30)});SFX.ok();await car.drive(950,1800,easeIn)}},
+ {w:"SAW",ar:"منشار",say:"A big tree fell on the road!",sayAr:"شجرة كبيرة وقعت على الطريق!",
+  setup(){this.a=g(0,0,`<rect x="430" y="${ROAD+8}" width="90" height="34" rx="16" fill="#8a5a2b" stroke="#1d2340" stroke-width="4"/><circle cx="436" cy="${ROAD+25}" r="13" fill="#d9a066" stroke="#1d2340" stroke-width="3"/>`);
+   this.b=g(0,0,`<rect x="520" y="${ROAD+8}" width="110" height="34" rx="16" fill="#8a5a2b" stroke="#1d2340" stroke-width="4"/><circle cx="640" cy="${ROAD-10}" r="40" fill="#3aa64a" stroke="#1d2340" stroke-width="4"/><circle cx="610" cy="${ROAD-30}" r="30" fill="#4cc25a" stroke="#1d2340" stroke-width="4"/>`);car=makeCar(-220)},
+  async solve(){const s=emoji(520,ROAD-10,"🪚",44);for(let i=0;i<6;i++){SFX.tap();await tween(110,t=>s.setAttribute("x",520+(i%2?-1:1)*(t*24-12)))}s.remove();txt(520,ROAD-30,"CRACK!",28);
+   await tween(700,t=>{this.a.setAttribute("transform",`translate(0 ${t*80})`);this.b.setAttribute("transform",`translate(${t*60} ${-t*150})`)});await car.drive(950,2000,easeIn)}},
+ {w:"LIGHT",ar:"نور",theme:"night",say:"It's dark! You can't see the road.",sayAr:"الدنيا ضلمة ومش شايف الطريق!",
+  setup(){car=makeCar(-220);this.dark=el("rect",{x:-200,y:-1200,width:1200,height:1600,fill:"#05061a",opacity:.55})},
+  async solve(){const b=el("path",{d:`M${car.x+180} ${car.y-34} L${car.x+700} ${car.y-120} L${car.x+700} ${car.y+40} Z`,fill:"#fff7a8",opacity:0},world);world.insertBefore(b,world.firstChild);SFX.pop();
+   await tween(500,t=>{b.setAttribute("opacity",.55*t);this.dark.setAttribute("opacity",.55-.3*t)});const bx=car.x;
+   await tween(2000,t=>{car.x=lerp(bx,950,t*t);car.wheelR=car.x*2.2;car.set();b.setAttribute("transform",`translate(${car.x-bx} 0)`)})}},
+ {w:"HORN",ar:"كلاكس",say:"Sheep are sleeping on the road!",sayAr:"خرفان نايمة في نص الطريق!",
+  setup(){this.sheep=[470,545,620].map(x=>g(x,ROAD+30,`<circle r="22" fill="#fff" stroke="#1d2340" stroke-width="3"/><circle cx="-14" cy="-8" r="12" fill="#fff" stroke="#1d2340" stroke-width="3"/><circle cx="14" cy="-8" r="12" fill="#fff" stroke="#1d2340" stroke-width="3"/><ellipse cx="24" cy="2" rx="10" ry="12" fill="#1d2340"/><text y="-30" font-size="16" text-anchor="middle">💤</text>`));car=makeCar(-220)},
+  async solve(){SFX.honk();txt(car.x+200,ROAD-80,"BEEP BEEP!",30,"#ffcf3f");await sleep(400);
+   await Promise.all(this.sheep.map((s,i)=>tween(900+i*150,t=>s.setAttribute("transform",`translate(${[470,545,620][i]+t*40} ${ROAD+30+t*140-Math.sin(t*Math.PI*3)*20})`))));await car.drive(950,1800,easeIn)}},
+ {w:"WHEEL",ar:"عجلة / كاوتش",say:"Pssss… a flat tire!",sayAr:"الكاوتش نام! محتاج إيه؟",
+  setup(){car=makeCar(-220)},
+  async enter(){await car.drive(160,1800,easeOut);car.flat=true;car.tilt=4;car.set();txt(car.x+150,ROAD-40,"PSSS…",22)},
+  async solve(){const w=g(0,0,`<circle r="18" fill="#1d2340"/><circle r="8" fill="#c8cde0"/><rect x="-2" y="-8" width="4" height="16" fill="#1d2340"/>`,world);
+   await tween(900,t=>w.setAttribute("transform",`translate(${lerp(820,car.x+146,t)} ${car.y-4}) rotate(${-t*720})`));SFX.pop();w.remove();car.flat=false;car.tilt=0;car.set();await car.drive(950,1800,easeIn)}},
+ {w:"JUMP",ar:"نط / اقفز",say:"A huge hole in the road!",sayAr:"حفرة كبيرة في الطريق!",
+  setup(){el("rect",{x:440,y:ROAD,width:140,height:100,fill:"#141625"},objs);this.ramp=el("path",{d:`M330 ${ROAD+2} L430 ${ROAD-30} L430 ${ROAD+2} Z`,fill:"#ff9f1c",stroke:"#1d2340","stroke-width":3,opacity:0},objs);car=makeCar(-220)},
+  async solve(){await fade(this.ramp,0,1,300);await car.drive(250,700,lin);const x0=car.x,y0=car.y;
+   await tween(1100,t=>{car.x=lerp(x0,640,t);car.y=y0-Math.sin(t*Math.PI)*120;car.tilt=lerp(-12,10,t);car.wheelR+=8;car.set()},lin);car.y=y0;car.tilt=0;car.set();txt(640,ROAD-90,"WHOA!",30);SFX.ok();await car.drive(950,900,easeIn)}},
+ {w:"TUNNEL",ar:"نفق",say:"A giant mountain blocks the way!",sayAr:"جبل ضخم قافل الطريق!",
+  setup(){el("path",{d:`M420 ${ROAD+60} L560 80 L640 150 L720 60 L860 ${ROAD+60} Z`,fill:"#8a7a6a",stroke:"#1d2340","stroke-width":5},objs);el("path",{d:"M535 125 L560 80 L590 125 Z M700 100 L720 60 L745 100 Z",fill:"#fff"},objs);car=makeCar(-220)},
+  async solve(){const h=el("path",{d:"",fill:"#141625",stroke:"#1d2340","stroke-width":5},objs);SFX.pop();
+   await tween(700,t=>{const r=70*t;h.setAttribute("d",`M${520-r} ${ROAD+60} V${ROAD+20} A${r} ${r} 0 0 1 ${520+r} ${ROAD+20} V${ROAD+60} Z`)});el("rect",{x:590,y:ROAD-80,width:400,height:200,fill:"#8a7a6a"},world);await car.drive(950,2000,easeIn)}},
+ {w:"BOAT",ar:"مركب",say:"The road ends at the sea!",sayAr:"الطريق خلص عند البحر!",
+  setup(){el("rect",{x:470,y:ROAD-20,width:600,height:140,fill:"url(#gwater)"},objs);car=makeCar(-220)},
+  async enter(){await car.drive(220,1800,easeOut)},
+  async solve(){const b=g(900,ROAD+18,`<path d="M-20 0 L230 0 L200 40 L10 40 Z" fill="#ff9f1c" stroke="#1d2340" stroke-width="4"/><rect x="100" y="-90" width="6" height="90" fill="#1d2340"/><path d="M106 -88 L160 -20 L106 -20 Z" fill="#fff" stroke="#1d2340" stroke-width="3"/>`,world);
+   await moveEl(b,900,ROAD+18,470,ROAD+18,1200);await car.drive(495,800,lin);car.g.remove();world.appendChild(car.g);
+   await tween(2200,t=>{const x=lerp(470,1000,t*t),bob=Math.sin(t*20)*3;b.setAttribute("transform",`translate(${x} ${ROAD+18+bob})`);car.x=x+25;car.y=ROAD+16+bob;car.set()},lin)}},
+ {w:"HOME",ar:"بيت",say:"An island with a little house!",sayAr:"جزيرة وفيها بيت صغير!",
+  setup(){el("rect",{x:-200,y:ROAD-20,width:350,height:140,fill:"url(#gwater)"},objs);
+   this.house=g(470,ROAD+10,`<rect x="0" y="-130" width="170" height="130" fill="#fff1d6" stroke="#1d2340" stroke-width="5"/><path d="M-20 -126 L85 -200 L190 -126 Z" fill="#ff4d5e" stroke="#1d2340" stroke-width="5"/><rect class="hd" x="65" y="-80" width="44" height="80" fill="#8a5a2b" stroke="#1d2340" stroke-width="4"/><rect class="win" x="18" y="-110" width="34" height="30" fill="#3a3f5c" stroke="#1d2340" stroke-width="3"/><rect class="win" x="120" y="-110" width="34" height="30" fill="#3a3f5c" stroke="#1d2340" stroke-width="3"/>`);walker=makeWalker(-60)},
+  async enter(){await walker.walk(420,1600)},
+  async solve(){this.house.querySelectorAll(".win").forEach(w=>w.setAttribute("fill","#ffe066"));const d=this.house.querySelector(".hd");SFX.pop();await tween(400,t=>d.setAttribute("width",44*(1-t*.8)));
+   await tween(800,t=>{walker.x=lerp(420,557,t);walker.set();walker.g.setAttribute("opacity",1-t*t)});SFX.win();confetti(80);txt(400,120,"HOME!",56,"#ffcf3f")}}
+]},
+{key:"city",name:"Big City",ar:"المدينة الكبيرة",icon:"🏙",color:"#7a5cff",decoys:[2,2,3,3,3,4,4,4],scenes:[
+ {w:"BUS",ar:"أتوبيس",theme:"city",say:"The bus stop. You are late for the party!",sayAr:"محطة الأتوبيس، واتأخرت على الحفلة!",
+  setup(){g(380,0,`<rect x="0" y="${ROAD-130}" width="8" height="130" fill="#1d2340"/><rect x="-26" y="${ROAD-160}" width="60" height="36" rx="8" fill="#2f7bff" stroke="#1d2340" stroke-width="3"/><text x="4" y="${ROAD-136}" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">BUS</text>`);walker=makeWalker(-60)},
+  async enter(){await walker.walk(330,1600)},
+  async solve(){const b=g(900,ROAD+40,`<rect x="0" y="-120" width="300" height="110" rx="18" fill="#ffcf3f" stroke="#1d2340" stroke-width="5"/><rect x="20" y="-100" width="44" height="40" rx="6" fill="#bfeaff" stroke="#1d2340" stroke-width="3"/><rect x="80" y="-100" width="44" height="40" rx="6" fill="#bfeaff" stroke="#1d2340" stroke-width="3"/><rect x="140" y="-100" width="44" height="40" rx="6" fill="#bfeaff" stroke="#1d2340" stroke-width="3"/><rect x="200" y="-100" width="44" height="74" rx="6" fill="#ffe9a0" stroke="#1d2340" stroke-width="3"/><circle cx="60" cy="-8" r="20" fill="#1d2340"/><circle cx="240" cy="-8" r="20" fill="#1d2340"/>`,world);
+   SFX.honk();await moveEl(b,900,ROAD+40,120,ROAD+40,1500,easeOut);await tween(500,t=>{walker.x=lerp(330,340,t);walker.set();walker.g.setAttribute("opacity",1-t)});await moveEl(b,120,ROAD+40,950,ROAD+40,1500,easeIn)}},
+ {w:"HAT",ar:"قبعة / برنيطة",theme:"city",say:"The sun is so hot!",sayAr:"الشمس حامية جداً!",
+  setup(){walker=makeWalker(-60);this.sw=g(0,0,"")},
+  async enter(){await walker.walk(360,1500);for(let i=0;i<3;i++){const d=emoji(walker.x+22-i*14,walker.y-118,"💧",18,this.sw);}},
+  async solve(){const h=emoji(360,-40,"👒",56);await tween(800,t=>h.setAttribute("y",lerp(-40,walker.y-108,t)),easeOut);SFX.pop();this.sw.remove();txt(360,walker.y-170,"Ahh!",28);await sleep(400);h.remove();
+   const held=walker.g.querySelector(".held");held.innerHTML=`<text x="0" y="-112" font-size="56" text-anchor="middle">👒</text>`;await walker.walk(900,1800)}},
+ {w:"BONE",ar:"عضمة",theme:"city",say:"A big dog is barking at you!",sayAr:"كلب كبير بيهوهو عليك!",
+  setup(){this.dog=g(520,ROAD+40,`<ellipse cx="0" cy="-30" rx="44" ry="26" fill="#c98a4a" stroke="#1d2340" stroke-width="4"/><circle cx="-40" cy="-56" r="22" fill="#c98a4a" stroke="#1d2340" stroke-width="4"/><ellipse cx="-50" cy="-74" rx="8" ry="14" fill="#8a5a2b"/><circle cx="-48" cy="-60" r="3" fill="#1d2340"/><rect x="-30" y="-10" width="10" height="16" fill="#c98a4a" stroke="#1d2340" stroke-width="3"/><rect x="20" y="-10" width="10" height="16" fill="#c98a4a" stroke="#1d2340" stroke-width="3"/><path d="M44 -36 q16 -20 6 -30" stroke="#1d2340" stroke-width="4" fill="none"/>`);
+   this.woof=txt(470,ROAD-80,"WOOF!",26,"#ffcf3f");walker=makeWalker(-60)},
+  async enter(){await walker.walk(300,1500)},
+  async solve(){const b=emoji(300,ROAD-60,"🦴",40);await tween(900,t=>{b.setAttribute("x",lerp(300,900,t));b.setAttribute("y",ROAD-60-Math.sin(t*Math.PI)*120)},lin);this.woof.remove();
+   txt(520,ROAD-90,"♥",34,"#ff4d5e");await moveEl(this.dog,520,ROAD+40,1000,ROAD+40,1200,easeIn);await walker.walk(900,1800)}},
+ {w:"LADDER",ar:"سلّم",theme:"city",say:"A kitten is stuck up the tree!",sayAr:"قطة صغيرة محبوسة فوق الشجرة!",
+  setup(){g(520,0,`<rect x="-14" y="${ROAD-220}" width="28" height="220" fill="#6b4423" stroke="#1d2340" stroke-width="3"/><circle cx="0" cy="${ROAD-230}" r="70" fill="#3fb55e" stroke="#1d2340" stroke-width="4"/>`);
+   this.cat=emoji(540,ROAD-200,"🐱",40);txt(560,ROAD-250,"Meow!",22);walker=makeWalker(-60)},
+  async enter(){await walker.walk(420,1500)},
+  async solve(){const l=g(470,ROAD,`<rect x="0" y="-210" width="8" height="210" fill="#b5753a" stroke="#1d2340" stroke-width="2"/><rect x="40" y="-210" width="8" height="210" fill="#b5753a" stroke="#1d2340" stroke-width="2"/>`+[...Array(7)].map((_,i)=>`<rect x="0" y="${-20-i*28}" width="48" height="7" fill="#b5753a" stroke="#1d2340" stroke-width="2"/>`).join(""));
+   l.setAttribute("opacity",0);await fade(l,0,1,400);SFX.pop();await tween(900,t=>{walker.y=ROAD+38-t*170;walker.x=lerp(420,494,t);walker.set()});SFX.music();
+   await tween(900,t=>{walker.y=ROAD+38-170+t*170;walker.set();this.cat.setAttribute("x",lerp(540,520,t));this.cat.setAttribute("y",lerp(ROAD-200,ROAD-40,t))});txt(470,ROAD-150,"Thank you!",24,"#ffcf3f");await sleep(500);await walker.walk(950,1800)}},
+ {w:"WATER",ar:"مية",theme:"city",say:"Fire! The shop is burning!",sayAr:"حريقة! المحل بيولّع!",time:22,
+  setup(){g(470,0,`<rect x="0" y="${ROAD-160}" width="180" height="160" fill="#f2c39a" stroke="#1d2340" stroke-width="4"/><rect x="20" y="${ROAD-120}" width="60" height="50" fill="#3a3f5c" stroke="#1d2340" stroke-width="3"/><rect x="110" y="${ROAD-90}" width="50" height="90" fill="#8a5a2b" stroke="#1d2340" stroke-width="3"/>`);
+   this.fires=[[500,ROAD-150],[560,ROAD-175],[620,ROAD-150]].map(([x,y])=>emoji(x,y,"🔥",54));walker=makeWalker(-60)},
+  async enter(){await walker.walk(330,1400)},
+  threat(p){this.fires.forEach((f,i)=>f.setAttribute("font-size",54+p*40+Math.sin(Date.now()/150+i)*4))},
+  async solve(){for(let i=0;i<24;i++){const d=el("circle",{cx:360,cy:ROAD-70,r:6,fill:"#3fb6ff"},objs);const tx=500+Math.random()*130,ty=ROAD-170+Math.random()*40;tween(500,t=>{d.setAttribute("cx",lerp(360,tx,t));d.setAttribute("cy",lerp(ROAD-70,ty,t)-Math.sin(t*Math.PI)*60)},lin).then(()=>d.remove());await sleep(40)}
+   for(const f of this.fires){puff(+f.getAttribute("x"),+f.getAttribute("y"),"#cfd6e0");f.remove();SFX.pop();await sleep(200)}txt(560,ROAD-220,"Hooray!",30,"#2ec46d");await walker.walk(950,1800)}},
+ {w:"UMBRELLA",ar:"شمسية / مظلة",theme:"city",say:"Heavy rain! You'll get soaked!",sayAr:"مطر جامد! هتتبل!",
+  setup(){this.cloud=g(330,40,`<circle cx="0" cy="0" r="40" fill="#8a90a8"/><circle cx="50" cy="-10" r="50" fill="#8a90a8"/><circle cx="100" cy="0" r="40" fill="#8a90a8"/>`);this.rain=el("g",{},objs);walker=makeWalker(-60);
+   this.raining=true;const loop=()=>{if(!this.raining||!this.rain.isConnected)return;const d=el("rect",{x:240+Math.random()*320,y:60,width:3,height:16,fill:"#5aa8ff"},this.rain);tween(600,t=>d.setAttribute("y",60+t*260),lin).then(()=>d.remove());setTimeout(loop,40)};loop()},
+  async enter(){await walker.walk(380,1500)},
+  async solve(){const u=g(386,walker.y-150,`<path d="M-60 0 Q0 -60 60 0 Z" fill="#ff4d5e" stroke="#1d2340" stroke-width="4"/><path d="M-60 0 q15 -10 30 0 q15 -10 30 0 q15 -10 30 0 q15 -10 30 0" fill="#ff4d5e" stroke="#1d2340" stroke-width="3"/><rect x="-2" y="0" width="4" height="60" fill="#1d2340"/>`,world);
+   u.setAttribute("opacity",0);SFX.pop();await fade(u,0,1,300);txt(386,walker.y-200,"Dry!",26,"#ffcf3f");const x0=walker.x;
+   await tween(1800,t=>{walker.x=lerp(x0,950,t);walker.set();u.setAttribute("transform",`translate(${walker.x+6} ${walker.y-150})`)},lin);this.raining=false}},
+ {w:"STAIRS",ar:"سلالم",theme:"city",say:"Your friend lives on the top floor!",sayAr:"صاحبك ساكن في الدور الأخير!",
+  setup(){g(500,0,`<rect x="0" y="${ROAD-260}" width="200" height="260" fill="#d96d8e" stroke="#1d2340" stroke-width="5"/><rect x="130" y="${ROAD-250}" width="50" height="60" fill="#ffe066" stroke="#1d2340" stroke-width="3"/>`);this.friend=emoji(655,ROAD-205,"🙋",40);walker=makeWalker(-60)},
+  async enter(){await walker.walk(300,1400)},
+  async solve(){const s=el("g",{},objs);for(let i=0;i<8;i++){el("rect",{x:330+i*25,y:ROAD-(i+1)*26,width:26,height:(i+1)*26,fill:"#cfc8b8",stroke:"#1d2340","stroke-width":2},s);SFX.tap();await sleep(80)}
+   await tween(1600,t=>{walker.x=lerp(300,520,t);walker.y=ROAD+38-t*208;walker.set()},lin);walker.g.setAttribute("opacity",0);txt(620,ROAD-280,"Hi!!",30,"#ffcf3f")}},
+ {w:"CAKE",ar:"كيكة / تورتة",theme:"city",say:"Surprise party! What's on the table?",sayAr:"حفلة مفاجأة! إيه اللي على الترابيزة؟",
+  setup(){g(300,0,`<rect x="0" y="${ROAD-60}" width="200" height="14" fill="#b5753a" stroke="#1d2340" stroke-width="3"/><rect x="20" y="${ROAD-46}" width="10" height="46" fill="#b5753a"/><rect x="170" y="${ROAD-46}" width="10" height="46" fill="#b5753a"/>`);
+   ["🎈","🎉","🎈"].forEach((e,i)=>emoji(200+i*220,ROAD-200+(i%2)*30,e,46));walker=makeWalker(-60);this.f=makeWalker(640,{shirt:"#ff7ad9"})},
+  async enter(){await walker.walk(250,1400)},
+  async solve(){const c=emoji(400,-60,"🎂",80);await tween(900,t=>c.setAttribute("y",lerp(-60,ROAD-62,t)),easeOut);SFX.win();confetti(90);txt(400,120,"PARTY!",56,"#ffcf3f")}}
+]},
+{key:"jungle",name:"Wild Jungle",ar:"الغابة",icon:"🌴",color:"#22a35a",decoys:[3,3,3,4,4,4,5,5],scenes:[
+ {w:"ROPE",ar:"حبل",theme:"jungle",say:"A river full of crocodiles!",sayAr:"نهر مليان تماسيح!",
+  setup(){el("rect",{x:400,y:ROAD,width:240,height:100,fill:"url(#gwater)"},objs);this.croc=[450,560].map(x=>emoji(x,ROAD+40,"🐊",44));walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(340,1500)},
+  async solve(){const r=el("line",{x1:520,y1:-50,x2:520,y2:-50,stroke:"#8a5a2b","stroke-width":6},objs);SFX.pop();await tween(500,t=>{r.setAttribute("x2",lerp(520,360,t));r.setAttribute("y2",lerp(-50,ROAD-90,t))});
+   await tween(1400,t=>{const a=lerp(-50,50,t)*Math.PI/180,L=Math.hypot(160,ROAD-40);const x=520+Math.sin(a*1.6)*L*.95,y=-50+Math.cos(a*1.6)*L*.95;r.setAttribute("x2",x);r.setAttribute("y2",y);walker.x=x;walker.y=y+90;walker.set()},lin);
+   await tween(400,t=>{walker.x=lerp(walker.x,700,t);walker.y=lerp(walker.y,ROAD+38,t);walker.set()});txt(700,ROAD-150,"WHEE!",28);await walker.walk(950,900)}},
+ {w:"TORCH",ar:"شعلة / كشاف",theme:"jungle",say:"A pitch-black cave!",sayAr:"كهف ضلمة كحل!",
+  setup(){g(430,0,`<path d="M0 ${ROAD+40} Q0 ${ROAD-200} 200 ${ROAD-200} Q400 ${ROAD-200} 400 ${ROAD+40} Z" fill="#6b5a4a" stroke="#1d2340" stroke-width="5"/><path d="M60 ${ROAD+40} Q60 ${ROAD-110} 180 ${ROAD-110} Q300 ${ROAD-110} 300 ${ROAD+40} Z" fill="#0a0806"/>`);this.eyes=[emoji(560,ROAD-40,"👀",26)];walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(380,1500)},
+  async solve(){const held=walker.g.querySelector(".held");held.innerHTML=`<rect x="20" y="-84" width="6" height="40" fill="#8a5a2b"/><text x="23" y="-82" font-size="30" text-anchor="middle">🔥</text>`;SFX.pop();
+   const glow=el("circle",{cx:560,cy:ROAD-40,r:0,fill:"#ffcf3f",opacity:.4},objs);await tween(500,t=>glow.setAttribute("r",t*130));this.eyes[0].textContent="🦇";await tween(600,t=>this.eyes[0].setAttribute("y",ROAD-40-t*300));await walker.walk(950,2000)}},
+ {w:"BANANA",ar:"موزة",theme:"jungle",say:"A hungry monkey blocks the bridge!",sayAr:"قرد جعان قافل الكوبري!",
+  setup(){this.m=emoji(540,ROAD+10,"🐒",70);txt(540,ROAD-80,"Ooh ooh!",22);walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(320,1500)},
+  async solve(){const b=emoji(320,ROAD-60,"🍌",40);await tween(800,t=>{b.setAttribute("x",lerp(320,540,t));b.setAttribute("y",ROAD-60-Math.sin(t*Math.PI)*90)},lin);b.remove();SFX.pop();txt(540,ROAD-120,"Yum!",26,"#ffcf3f");
+   await tween(900,t=>{this.m.setAttribute("y",ROAD+10-t*260);this.m.setAttribute("x",540+t*80)});await walker.walk(950,1800)}},
+ {w:"FLUTE",ar:"ناي / فلوت",theme:"jungle",say:"A big snake on the path!",sayAr:"تعبان كبير على الطريق!",
+  setup(){this.s=emoji(540,ROAD+20,"🐍",70);txt(540,ROAD-60,"Hisss!",22);walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(330,1500)},
+  async solve(){walker.g.querySelector(".held").innerHTML=`<rect x="18" y="-92" width="34" height="7" rx="3" fill="#c9a24a" stroke="#1d2340" stroke-width="2" transform="rotate(-20 18 -92)"/>`;SFX.music();
+   for(let i=0;i<5;i++){const n=emoji(380+i*20,ROAD-110,"🎵",24);tween(900,t=>{n.setAttribute("y",ROAD-110-t*60);n.setAttribute("opacity",1-t)}).then(()=>n.remove());await sleep(150)}
+   await tween(1200,t=>{this.s.setAttribute("x",540+Math.sin(t*12)*20+t*300);this.s.setAttribute("y",ROAD+20-Math.abs(Math.sin(t*8))*20)},lin);await walker.walk(950,1800)}},
+ {w:"SMOKE",ar:"دخان",theme:"jungle",say:"Angry bees are coming!",sayAr:"نحل غضبان جاي عليك!",time:24,
+  setup(){g(600,0,`<ellipse cx="0" cy="${ROAD-180}" rx="34" ry="44" fill="#e0a83a" stroke="#1d2340" stroke-width="4"/>`);this.bees=[0,1,2,3,4].map(i=>emoji(600,ROAD-160,"🐝",26));walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(300,1400)},
+  threat(p){const now=Date.now();this.bees.forEach((b,i)=>{b.setAttribute("x",lerp(600,360,p)+Math.sin(now/200+i*2)*40);b.setAttribute("y",ROAD-160+Math.cos(now/170+i)*30+p*30)})},
+  async solve(){for(let i=0;i<10;i++){puff(380+i*20,ROAD-90-i*6,"#d8d8e8");await sleep(80)}SFX.whoosh();
+   await Promise.all(this.bees.map((b,i)=>tween(800,t=>{b.setAttribute("x",+b.getAttribute("x")+t*20);b.setAttribute("y",+b.getAttribute("y")-t*30);b.setAttribute("opacity",1-t)})));await walker.walk(950,1800)}},
+ {w:"CLIMB",ar:"تسلّق / اطلع",theme:"jungle",say:"A LION is running at you!",sayAr:"أسد جاي يجري عليك!",time:20,
+  setup(){g(380,0,`<rect x="-14" y="${ROAD-230}" width="28" height="230" fill="#6b4423" stroke="#1d2340" stroke-width="3"/><circle cx="0" cy="${ROAD-240}" r="62" fill="#2f9e4f" stroke="#1d2340" stroke-width="4"/>`);
+   this.l=emoji(700,ROAD+20,"🦁",80);walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(340,1400)},
+  threat(p){this.l.setAttribute("x",lerp(700,450,p))},
+  async solve(){await tween(900,t=>{walker.y=ROAD+38-t*200;walker.x=lerp(340,370,t);walker.set()});SFX.boom();txt(560,ROAD-80,"ROAR!",30,"#ff4d5e");
+   await tween(1300,t=>this.l.setAttribute("x",lerp(+this.l.getAttribute("x"),-200,t)),easeIn);await sleep(300);await tween(700,t=>{walker.y=ROAD+38-200+t*200;walker.set()});await walker.walk(950,1600)}},
+ {w:"KNIFE",ar:"سكينة",theme:"jungle",say:"Thick vines block the path!",sayAr:"نباتات متشابكة قافلة الطريق!",
+  setup(){this.v=[...Array(7)].map((_,i)=>el("path",{d:`M${470+i*22} -40 Q ${450+i*22} ${ROAD-120} ${480+i*22} ${ROAD+30}`,fill:"none",stroke:i%2?"#1f8f3a":"#2bb14d","stroke-width":9},objs));walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(350,1400)},
+  async solve(){const k=emoji(470,ROAD-60,"🔪",40);for(let i=0;i<this.v.length;i++){k.setAttribute("x",470+i*22);SFX.tap();const v=this.v[i];tween(400,t=>{v.setAttribute("transform",`translate(0 ${t*300})`);v.setAttribute("opacity",1-t)});await sleep(110)}k.remove();await walker.walk(950,1800)}},
+ {w:"SHOVEL",ar:"جاروف / مجرفة",theme:"jungle",say:"X marks the treasure spot!",sayAr:"علامة X مكان الكنز!",
+  setup(){txt(520,ROAD+50,"✖",54,"#ff4d5e");walker=makeWalker(-60,{helmet:1,shirt:"#c9a24a"})},
+  async enter(){await walker.walk(430,1500)},
+  async solve(){const s=emoji(500,ROAD-10,"⛏️",44);for(let i=0;i<4;i++){SFX.tap();await tween(160,t=>s.setAttribute("y",ROAD-10+Math.sin(t*Math.PI)*30));puff(520,ROAD+40,"#c99a5b")}s.remove();
+   const c=emoji(520,ROAD+60,"🧰",60);await tween(700,t=>c.setAttribute("y",lerp(ROAD+60,ROAD+10,t)));c.textContent="💰";SFX.win();confetti(90,520,ROAD-20);txt(400,120,"TREASURE!",50,"#ffcf3f")}}
+]},
+{key:"space",name:"Outer Space",ar:"الفضاء",icon:"🚀",color:"#2a2f7a",decoys:[4,4,4,5,5,5,6,6],scenes:[
+ {w:"LAUNCH",ar:"انطلاق / إطلاق",theme:"space",say:"Countdown… 3, 2, 1…",sayAr:"العد التنازلي… 3، 2، 1…",
+  setup(){g(400,ROAD+10,`<rect x="-80" y="0" width="160" height="16" fill="#5a5f7a" stroke="#1d2340" stroke-width="3"/>`);rocket=makeRocket(400,ROAD+10)},
+  async solve(){rocket.fire(1);SFX.boom();for(let i=0;i<8;i++)puff(400+(Math.random()-.5)*80,ROAD+20,"#ddd");await tween(1800,t=>{rocket.y=ROAD+10-t*t*700;rocket.set()},lin)}},
+ {w:"SHIELD",ar:"درع",theme:"space",say:"A meteor is flying at you!",sayAr:"نيزك جاي ناحيتك!",time:22,
+  setup(){rocket=makeRocket(240,ROAD-20);rocket.rot=90;rocket.fire(1);rocket.set();this.m=emoji(700,40,"☄️",70)},
+  threat(p){this.m.setAttribute("x",lerp(700,380,p));this.m.setAttribute("y",lerp(40,ROAD-60,p))},
+  async solve(){const sh=el("circle",{cx:240,cy:ROAD-60,r:0,fill:"#7fd3ff",opacity:.35,stroke:"#bfeaff","stroke-width":5},world);SFX.pop();await tween(400,t=>sh.setAttribute("r",t*110));
+   const mx=+this.m.getAttribute("x"),my=+this.m.getAttribute("y");await tween(500,t=>{this.m.setAttribute("x",lerp(mx,350,t));this.m.setAttribute("y",lerp(my,ROAD-60,t))});SFX.boom();txt(350,ROAD-150,"BONK!",30);
+   await tween(900,t=>{this.m.setAttribute("x",350+t*500);this.m.setAttribute("y",ROAD-60-t*300)});await fade(sh,1,0,300);await tween(1200,t=>{rocket.x=lerp(240,950,t);rocket.set()},easeIn)}},
+ {w:"LAND",ar:"هبوط / انزل",theme:"space",say:"The Moon! Bring the rocket down.",sayAr:"القمر! نزّل الصاروخ.",
+  setup(){rocket=makeRocket(400,40);rocket.fire(1)},
+  async solve(){rocket.g.querySelector(".legs").setAttribute("opacity",1);await tween(1800,t=>{rocket.y=lerp(40,ROAD+10,t);rocket.set()},easeOut);rocket.fire(0);puff(380,ROAD+10,"#bbb");puff(420,ROAD+10,"#bbb");SFX.ok();
+   walker=makeWalker(400,{helmet:1,shirt:"#f2f4ff"});walker.sc=.8;walker.set();await walker.walk(560,1200);const f=emoji(600,ROAD-40,"🚩",60);txt(600,ROAD-120,"First step!",24,"#ffcf3f");await sleep(700)}},
+ {w:"OXYGEN",ar:"أكسجين",theme:"space",say:"Your air is running out!",sayAr:"الهوا بتاعك بيخلص!",time:26,
+  setup(){walker=makeWalker(330,{helmet:1,shirt:"#f2f4ff"});this.bar=g(330,60,`<rect x="-80" y="0" width="160" height="22" rx="11" fill="#fff" stroke="#1d2340" stroke-width="3"/><rect class="lv" x="-76" y="4" width="152" height="14" rx="7" fill="#2ec46d"/><text x="0" y="-8" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">AIR</text>`)},
+  threat(p){const r=this.bar.querySelector(".lv");r.setAttribute("width",Math.max(4,152*(1-p)));r.setAttribute("fill",p>.6?"#ff4d5e":"#2ec46d")},
+  async solve(){const t2=g(700,ROAD,`<rect x="-16" y="-70" width="32" height="70" rx="12" fill="#2f7bff" stroke="#1d2340" stroke-width="3"/><text x="0" y="-30" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">O₂</text>`);
+   await moveEl(t2,700,ROAD,370,ROAD,900,easeOut);SFX.pop();const r=this.bar.querySelector(".lv");await tween(800,t=>{r.setAttribute("width",lerp(+r.getAttribute("width"),152,t));r.setAttribute("fill","#2ec46d")});t2.remove();txt(330,ROAD-160,"Phew!",28);await walker.walk(950,1800)}},
+ {w:"HELLO",ar:"أهلاً / مرحباً",theme:"space",say:"An alien! Be friendly…",sayAr:"كائن فضائي! خليك لطيف…",
+  setup(){this.a=emoji(560,ROAD+20,"👽",80);walker=makeWalker(-60,{helmet:1,shirt:"#f2f4ff"});walker.sc=.8;walker.set()},
+  async enter(){await walker.walk(330,1500)},
+  async solve(){txt(330,ROAD-140,"HELLO!",28,"#ffcf3f");speak("hello");await sleep(700);txt(560,ROAD-110,"♥ Hi!",28,"#7dff9a");SFX.music();
+   const st=emoji(560,ROAD-40,"⭐",40);await tween(900,t=>{st.setAttribute("x",lerp(560,330,t));st.setAttribute("y",ROAD-40-Math.sin(t*Math.PI)*90)});SFX.coin();st.remove();await walker.walk(950,1800)}},
+ {w:"RADIO",ar:"راديو / لاسلكي",theme:"space",say:"Call Earth to say you are OK!",sayAr:"كلّم الأرض وقولهم إنك كويس!",
+  setup(){walker=makeWalker(300,{helmet:1,shirt:"#f2f4ff"});walker.sc=.8;walker.set();this.e=emoji(720,90,"🌍",70)},
+  async solve(){const r=emoji(360,ROAD-60,"📻",40);SFX.pop();for(let i=0;i<5;i++){const c=el("circle",{cx:380,cy:ROAD-80,r:10,fill:"none",stroke:"#7fd3ff","stroke-width":4},objs);tween(900,t=>{c.setAttribute("r",10+t*120);c.setAttribute("opacity",1-t)}).then(()=>c.remove());await sleep(200)}
+   txt(680,160,"We hear you!",24,"#7dff9a");await sleep(900)}},
+ {w:"TURBO",ar:"تيربو / سرعة",theme:"space",say:"A black hole is pulling you in!",sayAr:"ثقب أسود بيسحبك!",time:22,
+  setup(){this.h=g(140,150,`<circle r="90" fill="#000"/><circle r="110" fill="none" stroke="#b26bff" stroke-width="10" opacity=".7"/><circle r="130" fill="none" stroke="#ff9f1c" stroke-width="4" opacity=".6"/>`);rocket=makeRocket(520,170);rocket.rot=90;rocket.fire(1);rocket.set()},
+  threat(p){rocket.x=lerp(520,260,p);rocket.rot=90+Math.sin(Date.now()/120)*6*p;rocket.set();this.h.setAttribute("transform",`translate(140 150) rotate(${Date.now()/20%360})`)},
+  async solve(){const f=rocket.g.querySelector(".flame");f.setAttribute("transform","scale(1.6 2.2)");SFX.whoosh();txt(rocket.x,90,"TURBO!",32,"#ffcf3f");const x0=rocket.x;await tween(1300,t=>{rocket.x=lerp(x0,1000,t*t);rocket.rot=90;rocket.set()},lin)}},
+ {w:"EARTH",ar:"الأرض",theme:"space",say:"Time to go back… to which planet?",sayAr:"وقت الرجوع… لأي كوكب؟",
+  setup(){rocket=makeRocket(200,200);rocket.rot=60;rocket.fire(1);rocket.set();this.e=g(640,150,`<circle r="80" fill="#2f7bff" stroke="#1d2340" stroke-width="4"/><path d="M-40 -40 q30 -10 40 20 q-20 30 -50 10 Z M20 20 q30 -10 40 10 q-10 30 -40 20 Z" fill="#2ec46d"/>`);this.e.setAttribute("opacity",.25)},
+  async solve(){await fade(this.e,.25,1,500);SFX.pop();await tween(1600,t=>{rocket.x=lerp(200,600,t);rocket.y=lerp(200,150,t);rocket.set();const s=1-t*.8;rocket.g.setAttribute("transform",`translate(${rocket.x} ${rocket.y}) rotate(60) scale(${s})`)},easeIn);
+   rocket.g.remove();SFX.win();confetti(100,640,150);txt(400,320,"WELCOME HOME!",48,"#ffcf3f")}}
+]}
+];
+WORLDS.forEach(W=>W.scenes.forEach(s=>{if(!s.theme)s.theme=W.key==="road"?"road":W.key}));
+/* ---------- extra worlds (v3) ---------- */
+const mummy=(x)=>g(x,ROAD+38,`<rect x="-20" y="-110" width="40" height="80" rx="16" fill="#efe6cf" stroke="#1d2340" stroke-width="3"/>`+[...Array(6)].map((_,i)=>`<path d="M-20 ${-100+i*13} L20 ${-94+i*13}" stroke="#c9bb98" stroke-width="3"/>`).join("")+
+  `<circle cx="0" cy="-122" r="20" fill="#efe6cf" stroke="#1d2340" stroke-width="3"/><path d="M-20 -128 L20 -122 M-20 -116 L20 -112" stroke="#c9bb98" stroke-width="3"/><circle cx="-7" cy="-122" r="4" fill="#ff3b3b"/><circle cx="7" cy="-122" r="4" fill="#ff3b3b"/>
+  <rect x="-16" y="-34" width="12" height="34" rx="5" fill="#efe6cf" stroke="#1d2340" stroke-width="3"/><rect x="4" y="-34" width="12" height="34" rx="5" fill="#efe6cf" stroke="#1d2340" stroke-width="3"/><rect x="-46" y="-96" width="28" height="11" rx="5" fill="#efe6cf" stroke="#1d2340" stroke-width="3"/>`);
+const bearSvg=`<ellipse cx="0" cy="-40" rx="60" ry="38" fill="#fbfbff" stroke="#1d2340" stroke-width="4"/><circle cx="-56" cy="-62" r="28" fill="#fbfbff" stroke="#1d2340" stroke-width="4"/><circle cx="-70" cy="-86" r="9" fill="#fbfbff" stroke="#1d2340" stroke-width="3"/><circle cx="-42" cy="-88" r="9" fill="#fbfbff" stroke="#1d2340" stroke-width="3"/><circle cx="-80" cy="-58" r="6" fill="#1d2340"/><circle cx="-60" cy="-66" r="3.5" fill="#1d2340"/><rect x="-40" y="-14" width="18" height="20" rx="8" fill="#fbfbff" stroke="#1d2340" stroke-width="3"/><rect x="22" y="-14" width="18" height="20" rx="8" fill="#fbfbff" stroke="#1d2340" stroke-width="3"/>`;
+function snowfall(owner){owner.snowing=true;const layer=el("g",{},objs);const loop=()=>{if(!owner.snowing||!layer.isConnected)return;const x=Math.random()*800,d=el("circle",{cx:x,cy:-80,r:2+Math.random()*3,fill:"#fff",opacity:.9},layer);
+  tween(2600,t=>{d.setAttribute("cy",-80+t*480);d.setAttribute("cx",x+Math.sin(t*6)*20)},lin).then(()=>d.remove());setTimeout(loop,90)};loop()}
+function bubbles(owner){owner.bub=true;const layer=el("g",{},objs);const loop=()=>{if(!owner.bub||!layer.isConnected)return;const x=Math.random()*800,d=el("circle",{cx:x,cy:ROAD+40,r:3+Math.random()*5,fill:"none",stroke:"#cfefff","stroke-width":2,opacity:.8},layer);
+  tween(3000,t=>d.setAttribute("cy",ROAD+40-t*420),lin).then(()=>d.remove());setTimeout(loop,220)};loop()}
+const diver=x=>{const w=makeWalker(x,{shirt:"#ff9f1c",helmet:0});w.g.querySelector(".held").innerHTML=`<rect x="-6" y="-116" width="30" height="20" rx="8" fill="#7fd3ff" stroke="#1d2340" stroke-width="3" opacity=".9"/><rect x="-30" y="-76" width="14" height="40" rx="6" fill="#ffcf3f" stroke="#1d2340" stroke-width="3"/>`;return w};
+const floaty=w=>{w.floating=true;const y0=w.y;const f=()=>{if(!w.floating||!w.g.isConnected)return;w.y=y0+Math.sin(Date.now()/400)*6;w.set();requestAnimationFrame(f)};f()};
+
+const DESERT={key:"desert",name:"Land of Pharaohs",ar:"أرض الفراعنة",icon:"🐪",color:"#e0952b",decoys:[2,3,3,3,4,4,4,5],scenes:[
+ {w:"CAMEL",ar:"جمل",theme:"desert",say:"The desert is huge. How will you cross it?",sayAr:"الصحرا كبيرة جداً. هتعدّيها إزاي؟",
+  setup(){walker=makeWalker(-60)},async enter(){await walker.walk(300,1500)},
+  async solve(){const c=emoji(900,ROAD+40,"🐪",130);await tween(1400,t=>c.setAttribute("x",lerp(900,360,t)),easeOut);SFX.pop();
+   await tween(500,t=>{walker.x=lerp(300,350,t);walker.y=ROAD+38-t*70;walker.set()});
+   await tween(2000,t=>{const x=lerp(360,1000,t);c.setAttribute("x",x);walker.x=x-10;walker.set()},easeIn)}},
+ {w:"MASK",ar:"قناع / كمامة",theme:"desert",say:"A sandstorm is coming!",sayAr:"عاصفة رملية جاية!",time:22,
+  setup(){walker=makeWalker(-60);this.st=g(760,0,[...Array(9)].map((_,i)=>`<circle cx="${(i%3)*50}" cy="${ROAD-170+Math.floor(i/3)*70}" r="${55+(i%2)*15}" fill="#d9a85c" opacity=".75"/>`).join(""))},
+  async enter(){await walker.walk(330,1400)},
+  threat(p){this.st.setAttribute("transform",`translate(${lerp(760,430,p)} ${Math.sin(Date.now()/200)*6})`)},
+  async solve(){walker.g.querySelector(".held").innerHTML=`<rect x="-10" y="-100" width="28" height="16" rx="6" fill="#fff" stroke="#1d2340" stroke-width="2.5"/>`;SFX.pop();txt(330,ROAD-170,"Safe!",26,"#ffcf3f");
+   const x0=430;await tween(1600,t=>this.st.setAttribute("transform",`translate(${lerp(x0,-500,t)} 0)`),lin);await walker.walk(950,1600)}},
+ {w:"PHARAOH",ar:"فرعون",theme:"desert",say:"The pyramid guard asks: \"Who built me?\"",sayAr:"حارس الهرم بيسأل: مين اللي بناني؟",
+  setup(){g(430,0,`<path d="M0 ${ROAD+10} L170 ${ROAD-230} L340 ${ROAD+10} Z" fill="#e8b860" stroke="#1d2340" stroke-width="5"/>`+[...Array(6)].map((_,i)=>`<path d="M${28*i+10} ${ROAD+10-40*i} H${330-28*i}" stroke="#c99a48" stroke-width="3"/>`).join(""));
+   this.door=el("rect",{x:575,y:ROAD-60,width:50,height:70,fill:"#5a3a1a",stroke:"#1d2340","stroke-width":4},objs);
+   this.guard=g(520,ROAD+38,`<rect x="-22" y="-100" width="44" height="100" rx="10" fill="#2f4bff" stroke="#1d2340" stroke-width="3"/><circle cx="0" cy="-118" r="22" fill="#c98a4a" stroke="#1d2340" stroke-width="3"/><path d="M-30 -110 L-22 -146 L22 -146 L30 -110 L22 -98 L-22 -98 Z" fill="#ffcf3f" stroke="#1d2340" stroke-width="3"/><path d="M-22 -136 H22 M-24 -124 H24 M-26 -112 H26" stroke="#2f4bff" stroke-width="4"/>`);walker=makeWalker(-60)},
+  async enter(){await walker.walk(330,1500)},
+  async solve(){txt(520,ROAD-200,"Correct!",28,"#ffcf3f");SFX.ok();await tween(500,t=>this.guard.setAttribute("transform",`translate(${520+t*60} ${ROAD+38})`));
+   await fade(this.door,1,0,500);await walker.walk(600,1300);await fade(walker.g,1,0,300)}},
+ {w:"BOOTS",ar:"جزمة / بوت",theme:"desert",say:"A scorpion on the hot sand!",sayAr:"عقرب على الرملة السخنة!",
+  setup(){this.s=emoji(500,ROAD+30,"🦂",54);walker=makeWalker(-60)},async enter(){await walker.walk(330,1400)},
+  async solve(){walker.g.querySelectorAll(".l1,.l2").forEach(l=>{l.setAttribute("fill","#6b3e17");l.setAttribute("height",40)});SFX.pop();await sleep(300);
+   txt(390,ROAD-20,"STOMP!",26);SFX.boom();await tween(1000,t=>this.s.setAttribute("x",lerp(500,950,t)),easeIn);await walker.walk(950,1700)}},
+ {w:"FIRE",ar:"نار",theme:"desertnight",say:"Night in the desert is freezing!",sayAr:"الليل في الصحرا ساقعة جداً!",
+  setup(){walker=makeWalker(-60);this.br=null},async enter(){await walker.walk(330,1400);this.br=txt(330,ROAD-150,"Brrr…",24,"#bfeaff")},
+  async solve(){this.br&&this.br.remove();const gl=el("circle",{cx:440,cy:ROAD+10,r:0,fill:"#ff9f1c",opacity:.35},objs);g(440,ROAD+30,`<path d="M-30 0 L30 -10 M-30 -10 L30 0" stroke="#6b3e17" stroke-width="8"/>`);
+   const f=emoji(440,ROAD+18,"🔥",60);SFX.pop();await tween(700,t=>gl.setAttribute("r",t*150));txt(330,ROAD-150,"So warm!",24,"#ffcf3f");await sleep(900)}},
+ {w:"RUN",ar:"اجري",theme:"desert",say:"A MUMMY woke up! It's coming!",sayAr:"المومياء صحيت وجاية عليك!",time:16,
+  setup(){g(560,0,`<rect x="0" y="${ROAD-40}" width="160" height="50" rx="6" fill="#c99a48" stroke="#1d2340" stroke-width="4"/>`);this.m=mummy(700);walker=makeWalker(-60)},
+  async enter(){await walker.walk(300,1300)},
+  threat(p){this.m.setAttribute("transform",`translate(${lerp(700,400,p)} ${ROAD+38-Math.abs(Math.sin(Date.now()/250))*6})`)},
+  async solve(){txt(300,ROAD-160,"RUN!!",34,"#ff4d5e");SFX.whoosh();const p=walker.walk(-200,900,easeIn);
+   const mx=+(this.m.getAttribute("transform").match(/translate\(([-\d.]+)/)[1]);await p;await tween(700,t=>this.m.setAttribute("transform",`translate(${mx} ${ROAD+38}) rotate(${t*80})`));txt(mx,ROAD-120,"Oops!",26)}},
+ {w:"SAIL",ar:"شراع",theme:"desert",say:"The river Nile! The boat has no sail.",sayAr:"نهر النيل! المركب مالهاش شراع.",
+  setup(){el("rect",{x:400,y:ROAD-6,width:700,height:110,fill:"url(#gwater)"},objs);this.b=g(470,ROAD+20,`<path d="M-10 0 L190 0 L165 36 L15 36 Z" fill="#8a5a2b" stroke="#1d2340" stroke-width="4"/><rect x="88" y="-150" width="6" height="150" fill="#1d2340"/>`);walker=makeWalker(-60)},
+  async enter(){await walker.walk(380,1500)},
+  async solve(){const s=el("path",{d:"M94 -146 L94 -10 L10 -10 Z",fill:"#fff",stroke:"#1d2340","stroke-width":3,opacity:0},this.b);await fade(s,0,1,400);SFX.pop();
+   await tween(500,t=>{walker.x=lerp(380,520,t);walker.y=ROAD+38-Math.sin(t*Math.PI)*40;walker.set()});
+   await tween(2200,t=>{const x=lerp(470,1000,t*t);this.b.setAttribute("transform",`translate(${x} ${ROAD+20})`);walker.x=x+50;walker.y=ROAD+22;walker.set()},lin)}},
+ {w:"GOLD",ar:"دهب / ذهب",theme:"tomb",say:"The king's treasure chest!",sayAr:"صندوق كنز الملك!",
+  setup(){this.c=g(470,ROAD+30,`<rect x="0" y="-60" width="140" height="70" rx="8" fill="#8a5a2b" stroke="#1d2340" stroke-width="5"/><rect class="lid" x="-6" y="-90" width="152" height="34" rx="12" fill="#a0692f" stroke="#1d2340" stroke-width="5"/><rect x="60" y="-66" width="20" height="24" rx="4" fill="#ffcf3f" stroke="#1d2340" stroke-width="3"/>`);walker=makeWalker(-60)},
+  async enter(){await walker.walk(360,1500)},
+  async solve(){const lid=this.c.querySelector(".lid");await tween(500,t=>lid.setAttribute("transform",`rotate(${-t*40} -6 -56)`));SFX.win();
+   for(let i=0;i<16;i++){const c=emoji(540,ROAD-20,"🪙",26);const a=-Math.PI/2+(Math.random()-.5)*2,v=120+Math.random()*120;tween(1000,t=>{c.setAttribute("x",540+Math.cos(a)*v*t);c.setAttribute("y",ROAD-20+Math.sin(a)*v*t+200*t*t)},lin)}
+   confetti(80,540,ROAD-60);txt(400,120,"GOLD!",56,"#ffcf3f")}}
+]};
+
+const OCEAN={key:"ocean",name:"Under the Sea",ar:"تحت البحر",icon:"🐠",color:"#1f7fd1",decoys:[3,4,4,4,5,5,5,5],scenes:[
+ {w:"DIVE",ar:"اغطس",theme:"beach",say:"Treasure is hidden under the sea!",sayAr:"فيه كنز مستخبي تحت البحر!",
+  setup(){walker=diver(-60)},async enter(){await walker.walk(360,1500)},
+  async solve(){SFX.whoosh();await tween(900,t=>{walker.x=lerp(360,620,t);walker.y=ROAD+38-Math.sin(t*Math.PI)*120+t*60;walker.set()},lin);
+   for(let i=0;i<10;i++)puff(620+(Math.random()-.5)*80,ROAD+20,"#bfeaff");txt(620,ROAD-80,"SPLASH!",30);await fade(walker.g,1,0,400)}},
+ {w:"LAMP",ar:"كشاف / لمبة",theme:"sea",say:"It's so dark down here!",sayAr:"الدنيا ضلمة جداً تحت!",
+  setup(){bubbles(this);walker=diver(300);floaty(walker);this.dark=el("rect",{x:-200,y:-1200,width:1200,height:1600,fill:"#020618",opacity:.7});this.fish=emoji(600,ROAD-60,"🐡",50)},
+  async solve(){const b=el("path",{d:`M330 ${ROAD-60} L800 ${ROAD-190} L800 ${ROAD+70} Z`,fill:"#fff7a8",opacity:0},world);SFX.pop();
+   await tween(600,t=>{b.setAttribute("opacity",.45*t);this.dark.setAttribute("opacity",.7-.45*t)});txt(600,ROAD-120,"Hi!",26);await sleep(600);this.bub=false;walker.floating=false;await walker.walk(950,1800)}},
+ {w:"CAGE",ar:"قفص",theme:"sea",say:"A SHARK is coming!",sayAr:"قرش جاي عليك!",time:18,
+  setup(){bubbles(this);walker=diver(320);floaty(walker);this.sh=emoji(720,ROAD-60,"🦈",90)},
+  threat(p){this.sh.setAttribute("x",lerp(720,430,p));this.sh.setAttribute("y",ROAD-60+Math.sin(Date.now()/300)*14)},
+  async solve(){const c=g(320,ROAD+40,`<rect x="-60" y="-200" width="120" height="200" fill="none" stroke="#9aa3b8" stroke-width="5"/>`+[...Array(5)].map((_,i)=>`<rect x="${-60+i*30}" y="-200" width="5" height="200" fill="#9aa3b8"/>`).join(""),world);
+   c.setAttribute("transform",`translate(320 -300)`);await moveEl(c,320,-300,320,ROAD+40,600,easeIn);SFX.boom();
+   const sx=+this.sh.getAttribute("x");await tween(300,t=>this.sh.setAttribute("x",lerp(sx,400,t)));txt(400,ROAD-120,"CLANG!",28);await tween(1000,t=>this.sh.setAttribute("x",lerp(400,1000,t)));this.bub=false;await sleep(300)}},
+ {w:"NET",ar:"شبكة",theme:"sea",say:"A wall of jellyfish blocks the way!",sayAr:"حيطة من قناديل البحر قافلة الطريق!",
+  setup(){bubbles(this);this.j=[...Array(6)].map((_,i)=>g(470+(i%3)*70,ROAD-170+Math.floor(i/3)*110,`<path d="M-24 0 Q0 -40 24 0 Z" fill="#ff9be0" stroke="#1d2340" stroke-width="3" opacity=".9"/><path d="M-14 0 q4 20 0 34 M0 0 q4 20 0 38 M14 0 q4 20 0 34" fill="none" stroke="#ff9be0" stroke-width="3"/>`));walker=diver(-60);floaty(walker)},
+  async enter(){walker.floating=false;await walker.walk(300,1400);floaty(walker)},
+  async solve(){const n=g(400,0,`<rect x="0" y="${ROAD-220}" width="10" height="260" fill="#8a5a2b"/>`+[...Array(8)].map((_,i)=>`<path d="M10 ${ROAD-220+i*30} h120 M${10+i*16} ${ROAD-220} v240" stroke="#ffcf3f" stroke-width="2"/>`).join(""));SFX.whoosh();
+   await Promise.all([moveEl(n,400,0,1000,0,1300,easeIn),...this.j.map((j,i)=>{const x0=470+(i%3)*70,y0=ROAD-170+Math.floor(i/3)*110;return tween(1300,t=>j.setAttribute("transform",`translate(${lerp(x0,1050,t*t)} ${y0})`))})]);
+   this.bub=false;walker.floating=false;await walker.walk(950,1600)}},
+ {w:"OPEN",ar:"افتح",theme:"sea",say:"A giant clam! Something shines inside…",sayAr:"محارة عملاقة! فيه حاجة بتلمع جواها…",
+  setup(){bubbles(this);this.cl=g(520,ROAD+30,`<path d="M-90 0 Q0 30 90 0 Q0 -10 -90 0 Z" fill="#c58ad9" stroke="#1d2340" stroke-width="4"/><g class="top"><path d="M-90 0 Q0 -90 90 0 Q0 -14 -90 0 Z" fill="#d9a6ea" stroke="#1d2340" stroke-width="4"/></g>`);walker=diver(300);floaty(walker)},
+  async solve(){const top=this.cl.querySelector(".top");await tween(700,t=>top.setAttribute("transform",`rotate(${-t*55} -90 0)`));const p=el("circle",{cx:520,cy:ROAD+18,r:0,fill:"#fff",stroke:"#cfefff","stroke-width":4},objs);
+   SFX.win();await tween(500,t=>p.setAttribute("r",t*22));txt(520,ROAD-80,"A PEARL!",30,"#ffcf3f");await sleep(700);this.bub=false}},
+ {w:"AIR",ar:"هوا / هواء",theme:"sea",say:"Your air tank is almost empty!",sayAr:"أنبوبة الهوا قربت تخلص!",time:20,
+  setup(){bubbles(this);walker=diver(330);floaty(walker);this.bar=g(330,ROAD-230,`<rect x="-80" y="0" width="160" height="22" rx="11" fill="#fff" stroke="#1d2340" stroke-width="3"/><rect class="lv" x="-76" y="4" width="152" height="14" rx="7" fill="#2ec46d"/>`)},
+  threat(p){const r=this.bar.querySelector(".lv");r.setAttribute("width",Math.max(4,152*(1-p)));r.setAttribute("fill",p>.6?"#ff4d5e":"#2ec46d")},
+  async solve(){const t2=g(700,ROAD+30,`<rect x="-16" y="-70" width="32" height="70" rx="12" fill="#ffcf3f" stroke="#1d2340" stroke-width="3"/>`);await moveEl(t2,700,ROAD+30,380,ROAD+30,900,easeOut);
+   const r=this.bar.querySelector(".lv");SFX.pop();await tween(700,t=>{r.setAttribute("width",lerp(+r.getAttribute("width"),152,t));r.setAttribute("fill","#2ec46d")});t2.remove();txt(330,ROAD-260,"Phew!",26);this.bub=false;walker.floating=false;await walker.walk(950,1600)}},
+ {w:"SING",ar:"غنّي",theme:"sea",say:"A sleepy whale blocks the cave. Wake it up nicely!",sayAr:"حوت نايم قافل المغارة. صحّيه بلطف!",
+  setup(){bubbles(this);this.wh=emoji(560,ROAD+10,"🐋",150);txt(560,ROAD-130,"Zzz",26,"#bfeaff");walker=diver(260);floaty(walker)},
+  async solve(){SFX.music();for(let i=0;i<6;i++){const n=emoji(300+i*25,ROAD-120,"🎵",26);tween(1000,t=>{n.setAttribute("y",ROAD-120-t*80);n.setAttribute("opacity",1-t)}).then(()=>n.remove());await sleep(150)}
+   txt(560,ROAD-170,"♪ La la!",26,"#ffcf3f");await tween(1400,t=>{this.wh.setAttribute("y",ROAD+10-t*350);this.wh.setAttribute("x",560+t*120)},easeIn);this.bub=false;walker.floating=false;await walker.walk(950,1600)}},
+ {w:"SHIP",ar:"سفينة",theme:"beach",say:"You have the pearl! Who will take you home?",sayAr:"معاك اللؤلؤة! مين هيرجّعك؟",
+  setup(){walker=diver(560);walker.y=ROAD+30;walker.set()},
+  async solve(){const s=g(1000,ROAD-10,`<path d="M-120 0 L120 0 L95 50 L-95 50 Z" fill="#ff4d5e" stroke="#1d2340" stroke-width="5"/><rect x="-60" y="-50" width="110" height="50" fill="#fff" stroke="#1d2340" stroke-width="4"/><rect x="0" y="-100" width="24" height="50" fill="#1d2340"/>`,world);
+   SFX.honk();await moveEl(s,1000,ROAD-10,600,ROAD-10,1500,easeOut);await tween(600,t=>{walker.y=ROAD+30-t*80;walker.set()});SFX.win();confetti(90,560,ROAD-80);txt(400,120,"RESCUED!",52,"#ffcf3f")}}
+]};
+
+const SNOW={key:"snow",name:"Snow Mountain",ar:"جبل التلج",icon:"⛄",color:"#4aa3d9",decoys:[4,4,5,5,5,6,6,6],scenes:[
+ {w:"COAT",ar:"جاكت / معطف",theme:"snow",say:"It's snowing and you are so cold!",sayAr:"التلج نازل وانت بردان جداً!",
+  setup(){snowfall(this);walker=makeWalker(-60)},async enter(){await walker.walk(330,1400);this.b=txt(330,ROAD-160,"Brrr!",24,"#2f7bff")},
+  async solve(){this.b.remove();const sh=walker.g.querySelector(".shirt");sh.setAttribute("fill","#ff4d5e");sh.setAttribute("height",62);sh.setAttribute("width",44);sh.setAttribute("x",-22);SFX.pop();
+   txt(330,ROAD-160,"Cozy!",26,"#ffcf3f");await sleep(500);this.snowing=false;await walker.walk(950,1700)}},
+ {w:"SKATE",ar:"تزحلق",theme:"snow",say:"A frozen lake! Walking is too slippery.",sayAr:"بحيرة متلجة! المشي عليها بيزحلق.",
+  setup(){snowfall(this);el("ellipse",{cx:560,cy:ROAD+40,rx:240,ry:40,fill:"#bfe6ff",stroke:"#7fc3ef","stroke-width":4},objs);walker=makeWalker(-60)},
+  async enter(){await walker.walk(280,1400)},
+  async solve(){walker.g.querySelectorAll(".l1,.l2").forEach(l=>l.setAttribute("fill","#9aa3b8"));SFX.whoosh();
+   await tween(2200,t=>{walker.x=lerp(280,1000,t);walker.g.setAttribute("transform",`translate(${walker.x} ${walker.y}) rotate(${Math.sin(t*12)*8})`)},lin);this.snowing=false}},
+ {w:"IGLOO",ar:"إيجلو",theme:"snow",say:"AVALANCHE! Build a shelter!",sayAr:"انهيار تلجي! ابني مخبأ!",time:24,
+  setup(){walker=makeWalker(-60);this.av=g(760,0,`<path d="M0 ${ROAD+60} Q-40 ${ROAD-200} 120 ${ROAD-260} L600 ${ROAD-260} L600 ${ROAD+60} Z" fill="#fff" stroke="#cfe6f5" stroke-width="6"/>`)},
+  async enter(){await walker.walk(330,1400)},
+  threat(p){this.av.setAttribute("transform",`translate(${lerp(0,-330,p)} 0)`)},
+  async solve(){const ig=el("path",{d:`M250 ${ROAD+40} A80 80 0 0 1 410 ${ROAD+40} Z`,fill:"#f2fbff",stroke:"#1d2340","stroke-width":4,opacity:0},world);
+   for(let i=0;i<4;i++)el("path",{d:`M${262+i*0} ${ROAD+40-20*(i+1)} H${398}`,stroke:"#9fc9e3","stroke-width":2,opacity:.8},world);await fade(ig,0,1,400);SFX.pop();
+   const m=this.av.getAttribute("transform");const x0=m?+m.match(/translate\(([-\d.]+)/)[1]:0;await tween(1500,t=>this.av.setAttribute("transform",`translate(${lerp(x0,-1400,t)} 0)`),lin);SFX.boom();
+   await fade(ig,1,0,400);txt(330,ROAD-150,"Safe!",28,"#ffcf3f");await sleep(500);await walker.walk(950,1500)}},
+ {w:"FISH",ar:"سمكة",theme:"snow",say:"A hungry polar bear!",sayAr:"دب قطبي جعان!",
+  setup(){snowfall(this);this.bear=g(580,ROAD+40,bearSvg);txt(560,ROAD-110,"GRRR",24,"#2f7bff");walker=makeWalker(-60)},
+  async enter(){await walker.walk(320,1400)},
+  async solve(){const f=emoji(320,ROAD-60,"🐟",40);await tween(800,t=>{f.setAttribute("x",lerp(320,520,t));f.setAttribute("y",ROAD-60-Math.sin(t*Math.PI)*80)},lin);f.remove();SFX.pop();txt(560,ROAD-150,"Yum!",26,"#ffcf3f");
+   await tween(1200,t=>this.bear.setAttribute("transform",`translate(${lerp(580,1000,t)} ${ROAD+40})`),easeIn);this.snowing=false;await walker.walk(950,1600)}},
+ {w:"GOGGLES",ar:"نضارة",theme:"snow",say:"A blizzard! You can't see anything!",sayAr:"عاصفة تلج! مش شايف حاجة!",
+  setup(){snowfall(this);this.wh=el("rect",{x:-200,y:-1200,width:1200,height:1600,fill:"#fff",opacity:.75});walker=makeWalker(330)},
+  async solve(){walker.g.querySelector(".held").innerHTML=`<rect x="-12" y="-110" width="32" height="14" rx="7" fill="#ff9f1c" stroke="#1d2340" stroke-width="3"/>`;world.appendChild(walker.g);SFX.pop();
+   await fade(this.wh,.75,.15,700);txt(330,ROAD-170,"I can see!",24,"#2f7bff");await sleep(400);this.snowing=false;await walker.walk(950,1700)}},
+ {w:"SLED",ar:"زحليقة",theme:"snow",say:"A long snowy slope down…",sayAr:"منحدر تلج طويل لتحت…",
+  setup(){el("path",{d:`M-200 ${ROAD-140} L150 ${ROAD-140} L760 ${ROAD+60} L-200 ${ROAD+60} Z`,fill:"#fff",stroke:"#cfe6f5","stroke-width":5},objs);walker=makeWalker(-60);walker.y=ROAD-140;walker.set()},
+  async enter(){await walker.walk(120,1200)},
+  async solve(){const s=g(0,0,`<path d="M-40 0 H40 q14 0 14 -12" fill="none" stroke="#ff4d5e" stroke-width="8" stroke-linecap="round"/>`,world);world.appendChild(walker.g);SFX.whoosh();
+   await tween(1800,t=>{const x=lerp(120,820,t),y=x<150?ROAD-140:ROAD-140+(x-150)*200/610;walker.x=x;walker.y=y;walker.set();walker.g.setAttribute("transform",`translate(${x} ${y}) rotate(18)`);s.setAttribute("transform",`translate(${x} ${y+2}) rotate(18)`)},easeIn);txt(600,ROAD-160,"WHEEE!",30)}},
+ {w:"HAMMER",ar:"شاكوش",theme:"snow",say:"A wall of ice blocks the path!",sayAr:"حيطة تلج قافلة الطريق!",
+  setup(){snowfall(this);this.ice=[...Array(8)].map((_,i)=>el("rect",{x:470+(i%2)*50,y:ROAD-200+Math.floor(i/2)*60,width:50,height:60,fill:"#bfe6ff",stroke:"#7fc3ef","stroke-width":4,opacity:.9},objs));walker=makeWalker(-60)},
+  async enter(){await walker.walk(380,1400)},
+  async solve(){const h=emoji(450,ROAD-60,"🔨",44);for(let i=0;i<3;i++){SFX.tap();await tween(150,t=>h.setAttribute("transform",`rotate(${-40+t*60} 450 ${ROAD-60})`));txt(470,ROAD-210+i*30,"CRACK",18)}h.remove();SFX.boom();
+   await Promise.all(this.ice.map((b,i)=>tween(900,t=>b.setAttribute("transform",`translate(${t*(80+i*20)} ${t*t*300}) rotate(${t*(i%2?90:-90)})`))));this.snowing=false;await walker.walk(950,1600)}},
+ {w:"FLAG",ar:"علم",theme:"snow",say:"You reached the top of the mountain!",sayAr:"وصلت قمة الجبل!",
+  setup(){snowfall(this);el("path",{d:`M200 ${ROAD+60} L470 ${ROAD-120} L740 ${ROAD+60} Z`,fill:"#e6f4ff",stroke:"#9fc9e3","stroke-width":5},objs);walker=makeWalker(410);walker.y=ROAD-78;walker.set()},
+  async solve(){const p=el("rect",{x:486,y:ROAD-120,width:6,height:0,fill:"#1d2340"},objs);await tween(500,t=>{p.setAttribute("height",t*130);p.setAttribute("y",ROAD-120-t*130)});
+   const f=el("path",{d:`M492 ${ROAD-250} L560 ${ROAD-232} L492 ${ROAD-214} Z`,fill:"#ff4d5e",stroke:"#1d2340","stroke-width":3},objs);SFX.win();confetti(100,480,ROAD-200);txt(400,110,"TOP OF THE WORLD!",40,"#ffcf3f");this.snowing=false}}
+]};
+WORLDS.splice(2,0,DESERT);
+WORLDS.splice(4,0,OCEAN,SNOW);
+WORLDS[WORLDS.length-1].decoys=[5,5,5,6,6,6,6,6];
+const WA={KEY:"مفتاح",STOP:"قف",BRIDGE:"كوبري",FUEL:"بنزين",SAW:"منشار",LIGHT:"نور",HORN:"كلاكس",WHEEL:"عجلة",JUMP:"نط",TUNNEL:"نفق",BOAT:"مركب",HOME:"بيت",
+ BUS:"أتوبيس",HAT:"برنيطة",BONE:"عضمة",LADDER:"سلم",WATER:"مية",UMBRELLA:"شمسية",STAIRS:"سلالم",CAKE:"تورتة",
+ CAMEL:"جمل",MASK:"قناع",PHARAOH:"فرعون",BOOTS:"جزمة",FIRE:"نار",RUN:"اجري",SAIL:"شراع",GOLD:"دهب",
+ ROPE:"حبل",TORCH:"شعلة",BANANA:"موزة",FLUTE:"ناي",SMOKE:"دخان",CLIMB:"اطلع",KNIFE:"سكينة",SHOVEL:"جاروف",
+ DIVE:"اغطس",LAMP:"كشاف",CAGE:"قفص",NET:"شبكة",OPEN:"افتح",AIR:"هوا",SING:"غني",SHIP:"سفينة",
+ COAT:"جاكت",SKATE:"تزحلق",IGLOO:"إيجلو",FISH:"سمكة",GOGGLES:"نضارة",SLED:"زحليقة",HAMMER:"شاكوش",FLAG:"علم",
+ LAUNCH:"انطلق",SHIELD:"درع",LAND:"انزل",OXYGEN:"أكسجين",HELLO:"أهلا",RADIO:"راديو",TURBO:"تيربو",EARTH:"أرض"};
+WORLDS.forEach(W=>W.scenes.forEach(s=>{s.wa=WA[s.w];if(!s.wa)console.error("no arabic for",s.w)}));
+
+
+/* ---------- state ---------- */
+const HELPERS=["mean","hear","clean","letter","freeze","skip"];
+const PRICE={mean:1,hear:1,clean:1,letter:2,freeze:1,skip:3};
+const REWARD={en:3,ar:2};
+const freshHelpers=()=>Object.fromEntries(HELPERS.map(h=>[h,1]));
+const START_PTS=10;
+const fresh=()=>({w:0,i:0,stars:WORLDS.map(W=>W.scenes.map(()=>0)),unlocked:WORLDS.map((_,i)=>i?0:1),help:WORLDS.map(freshHelpers),pts:START_PTS,earned:WORLDS.map(W=>W.scenes.map(()=>0))});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem("wr3_save")||"null");if(s&&s.stars&&s.stars.length===WORLDS.length&&s.help){S=s;if(S.pts==null){S.earned=S.stars.map(w=>w.map(x=>x?Math.min(3,x):0));S.pts=START_PTS+S.earned.flat().reduce((a,b)=>a+b,0)}}}catch(e){}
+const save=()=>{try{localStorage.setItem("wr3_save",JSON.stringify(S))}catch(e){}};
+let cur=null,answer=[],tiles=[],mistakes=0,paid=false,skipped=false,busy=true,danger=null,lang="en",usedAr=false;
+const AR_LETTERS="ابتثجحخدذرزسشصضطظعغفقكلمنهوي";
+const EN_LETTERS="ABCDEFGHIJKLMNOPRSTUVWY";
+const ans=()=>lang==="ar"?cur.wa:cur.w;
+const letters=w=>Array.from(w);
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function totalStars(){return S.stars.flat().reduce((a,b)=>a+b,0)}
+function updateTop(){const W=WORLDS[S.w];$("ttl").firstChild.nodeValue=W.name;$("ttlAr").textContent=W.ar;$("lvl").textContent=`${Math.min(S.i+1,W.scenes.length)} / ${W.scenes.length}`;
+  $("coins").textContent="★ "+totalStars();$("pts").textContent="🪙 "+S.pts;$("snd").textContent=muted?"🔇":"🔊";
+  const H=S.help[S.w],free=!busy&&cur,left=cur?letters(ans()).length-answer.filter(Boolean).length:0;
+  const can={mean:free,hear:free,clean:free&&tiles.some(t=>t.decoy&&!t.gone),letter:free&&left>0,freeze:free&&danger&&!danger.frozen,skip:free};
+  HELPERS.forEach(h=>{const b=$("h"+h[0].toUpperCase()+h.slice(1)),poor=S.pts<PRICE[h];b.disabled=!H[h]||!can[h]||poor;b.classList.toggle("spent",!H[h]);b.classList.toggle("poor",!!H[h]&&poor);b.querySelector("em").textContent=H[h]?`🪙 −${PRICE[h]}`:"used"});
+  $("lgEn").classList.toggle("sel",lang==="en");$("lgAr").classList.toggle("sel",lang==="ar");
+  $("lgNote").textContent=lang==="ar"?`الحل بالعربي = 🪙 +${REWARD.ar} (الإنجليزي = +${REWARD.en})`:`🪙 +${REWARD.en} للحل بالإنجليزي · +${REWARD.ar} بالعربي`;}
+function flyPts(n,el){const r=(el||$("pts")).getBoundingClientRect();const f=document.createElement("div");f.className="fly";f.textContent=(n>0?"+":"−")+Math.abs(n)+" 🪙";f.style.color=n>0?"#18a957":"#d1213d";
+  f.style.left=(r.left+r.width/2)+"px";f.style.top=Math.max(40,r.top-10)+"px";document.body.appendChild(f);setTimeout(()=>f.remove(),1400);
+  const p=$("pts");p.classList.add("bump");p.classList.toggle("down",n<0);setTimeout(()=>p.classList.remove("bump","down"),500)}
+function setBubble(html){$("bTxt").innerHTML=html}
+function buildTiles(){
+  const W=WORLDS[S.w],word=ans(),pool=letters(word).map(ch=>({ch}));const AZ=lang==="ar"?AR_LETTERS:EN_LETTERS;let n=W.decoys[S.i]||0;
+  while(n>0){const c=AZ[Math.floor(Math.random()*AZ.length)];if(!word.includes(c)){pool.push({ch:c,decoy:true});n--}}
+  tiles=shuffle(pool);if(tiles.map(t=>t.ch).join("")===word)tiles.reverse();answer=[];
+}
+function setLang(l){if(busy||l===lang)return;lang=l;if(l==="ar")usedAr=true;buildTiles();renderPad();updateTop();SFX.tap();
+  setBubble(`${cur.say}<span class="ar">${cur.sayAr}</span>`)}
+async function loadScene(wi,i){
+  busy=true;stopDanger();S.w=wi;S.i=i;save();
+  const W=WORLDS[wi];cur=W.scenes[i];mistakes=0;paid=false;skipped=false;lang="en";usedAr=false;
+  base(cur.theme);walker=null;car=null;rocket=null;cur.setup();
+  setBubble(`${cur.say}<span class="ar">${cur.sayAr}</span>`);
+  buildTiles();renderPad();updateTop();
+  if(cur.enter)await cur.enter();else if(car&&car.x<0)await car.drive(160,1800,easeOut);
+  busy=false;
+  if(cur.time)startDanger(cur.time);updateTop();
+}
+/* danger timer for timed scenes */
+function startDanger(sec){$("danger").style.display="block";$("danger").classList.remove("frozen");
+  const d={dur:sec*1000,frozen:false,el:0,stop:false};danger=d;
+  const tick=()=>{if(d.stop||danger!==d)return;if(!d.frozen&&!busy)d.el+=16.7;const p=Math.min(1,d.el/d.dur);$("dBar").style.width=(p*100)+"%";if(cur.threat)cur.threat(p);
+    if(p>=1){mistakes++;SFX.bad();flash("Too slow! 😱");d.el=0;}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+function stopDanger(){if(danger)danger.stop=true;danger=null;$("danger").style.display="none"}
+function sizePad(){const W=Math.min($("play").clientWidth||innerWidth,620)-16,gap=6;
+  const L=letters(ans()).length,n=tiles.length,per=n<=6?n:Math.ceil(n/2);
+  const ts=Math.max(34,Math.min(64,(W-gap*(per-1))/per,innerHeight*.075));
+  const ss=Math.max(30,Math.min(58,(W-gap*(L-1))/L,innerHeight*.068));
+  $("play").style.setProperty("--ts",ts+"px");$("play").style.setProperty("--ss",ss+"px")}
+addEventListener("resize",()=>{if(cur)sizePad()});
+function renderPad(){const ar=lang==="ar",cls=ar?" art":"";sizePad();
+  $("slots").classList.toggle("rtl",ar);
+  $("slots").innerHTML=letters(ans()).map((_,k)=>{const a=answer[k];return `<div class="slot${cls}${a?" f":""}${a&&a.locked?" lk":""}" data-k="${k}" role="button" tabindex="0" aria-label="${a?a.ch:"empty"}">${a?a.ch:""}</div>`}).join("");
+  $("tiles").innerHTML=tiles.map((t,k)=>`<button class="tile${cls}${t.used?" used":""}${t.gone?" gone":""}" data-k="${k}" aria-label="${t.ch}">${t.ch}</button>`).join("");
+}
+function place(k){if(busy)return;const t=tiles[k];const L=letters(ans()).length;if(!t||t.used||t.gone)return;let pos=-1;for(let i=0;i<L;i++)if(!answer[i]){pos=i;break}if(pos<0)return;
+  t.used=true;answer[pos]=t;SFX.tap();renderPad();updateTop();if(answer.filter(Boolean).length===L)check()}
+function unplace(k){if(busy)return;const a=answer[k];if(!a||a.locked)return;a.used=false;answer[k]=null;SFX.tap();renderPad();updateTop()}
+function flash(s){const f=$("flash");f.textContent=s;f.classList.add("on");setTimeout(()=>f.classList.remove("on"),900)}
+async function check(){
+  const word=answer.map(a=>a.ch).join("");
+  if(word===ans()){busy=true;stopDanger();updateTop();
+    document.querySelectorAll(".slot").forEach(s=>s.classList.add("ok"));SFX.ok();speak(cur.w);
+    setBubble(`<b>${cur.w}</b> = <span class="ar" style="display:inline">${cur.ar}</span>`+(lang==="ar"?`<span class="ar">بالإنجليزي اسمها <b dir="ltr">${cur.w}</b> — حاول تكتبها المرة الجاية!</span>`:""));
+    flash(["Great!","Super!","Yes!","Awesome!","Perfect!"][Math.floor(Math.random()*5)]);
+    let st=Math.max(1,3-mistakes);if(lang==="ar")st=Math.min(st,2);
+    if(st>(S.stars[S.w][S.i]||0))S.stars[S.w][S.i]=st;
+    if(!S.earned)S.earned=WORLDS.map(W=>W.scenes.map(()=>0));
+    const prize=skipped?0:REWARD[lang],gain=Math.max(0,prize-(S.earned[S.w][S.i]||0));
+    if(gain){S.earned[S.w][S.i]=prize;S.pts+=gain;flyPts(gain,$("slots"));SFX.coin()}
+    else if(!skipped&&prize)setTimeout(()=>flash("المرحلة دي اتحسبت قبل كده"),900);
+    save();updateTop();
+    await cur.solve();await sleep(lang==="ar"?1400:400);
+    const W=WORLDS[S.w];
+    if(S.i+1>=W.scenes.length){worldDone();return}
+    loadScene(S.w,S.i+1);
+  }else{mistakes++;SFX.bad();const sl=$("slots");sl.classList.add("shake");document.querySelectorAll(".slot").forEach(s=>s.classList.add("bad"));
+    await sleep(500);sl.classList.remove("shake");answer.forEach((a,k)=>{if(a&&!a.locked){a.used=false;answer[k]=null}});renderPad();updateTop()}
+}
+function worldDone(){const W=WORLDS[S.w],st=S.stars[S.w].reduce((a,b)=>a+b,0),max=W.scenes.length*3;
+  if(S.w+1<WORLDS.length)S.unlocked[S.w+1]=1;S.help[S.w]=freshHelpers();save();updateTop();
+  $("wwTitle").textContent=`${W.icon} ${W.name} complete!`;const r=Math.round(st/max*3);$("wwStars").textContent="★".repeat(r)+"☆".repeat(3-r);
+  const got=(S.earned[S.w]||[]).reduce((a,b)=>a+b,0);$("wwTxt").textContent=`${st} of ${max} stars · 🪙 ${S.pts} في رصيدك (كسبت ${got} في العالم ده)`;
+  $("wwAr").textContent=S.w+1<WORLDS.length?`اتفتح عالم جديد: ${WORLDS[S.w+1].ar}! ومساعداتك اتجددت.`:"خلّصت كل العوالم! برافو!";
+  $("wwNext").style.display=S.w+1<WORLDS.length?"":"none";$("ovWorld").classList.add("on")}
+/* ---------- helpers: one use each per world ---------- */
+function use(h){const H=S.help[S.w];if(busy||!H[h])return false;const c=PRICE[h];if(S.pts<c){flash(`محتاج 🪙 ${c}`);return false}
+  H[h]=0;S.pts-=c;paid=true;flyPts(-c,$("h"+h[0].toUpperCase()+h.slice(1)));SFX.coin();save();updateTop();return true}
+function revealLetter(){const w=letters(ans());const k=w.findIndex((ch,i)=>!answer[i]||answer[i].ch!==ch);if(k<0)return;
+  if(answer[k]){answer[k].used=false;answer[k]=null}
+  const t=tiles.find(t=>!t.used&&!t.gone&&t.ch===w[k]);if(!t)return;t.used=true;t.locked=true;answer[k]=t;SFX.pop();renderPad();updateTop();
+  if(answer.filter(Boolean).length===w.length)check()}
+$("hMean").onclick=()=>{if(!use("mean"))return;
+  setBubble(lang==="ar"?`💡 <span class="ar" style="display:inline">بالإنجليزي: <b dir="ltr">${cur.w}</b></span> · ${letters(ans()).length} حروف`:`💡 <span class="ar" style="display:inline">الكلمة معناها: <b>${cur.ar}</b></span> · ${cur.w.length} letters`)};
+$("hHear").onclick=()=>{if(!use("hear"))return;if(lang==="ar")say(cur.wa,"ar-EG",.75);else speak(cur.w,true);
+  setBubble(`🔊 Listen… <span class="ar">اسمع الكلمة</span>`)};
+$("hClean").onclick=()=>{if(!use("clean"))return;tiles.forEach(t=>{if(t.decoy){t.gone=true;if(t.used){const k=answer.indexOf(t);if(k>=0)answer[k]=null;t.used=false}}});renderPad();updateTop()};
+$("hLetter").onclick=()=>{if(!use("letter"))return;revealLetter()};
+$("hFreeze").onclick=()=>{if(!danger||!use("freeze"))return;danger.frozen=true;$("danger").classList.add("frozen");flash("❄️ Frozen!");updateTop()};
+$("hSkip").onclick=()=>{if(!use("skip"))return;mistakes=2;skipped=true;answer=[];tiles.forEach(t=>t.used=false);
+  letters(ans()).forEach((ch,i)=>{const t=tiles.find(t=>!t.used&&!t.gone&&t.ch===ch);t.used=true;t.locked=true;answer[i]=t});renderPad();check()};
+$("lgEn").onclick=()=>setLang("en");$("lgAr").onclick=()=>setLang("ar");
+/* ---------- input ---------- */
+$("tiles").addEventListener("click",e=>{const b=e.target.closest(".tile");if(b)place(+b.dataset.k)});
+$("slots").addEventListener("click",e=>{const s=e.target.closest(".slot");if(s)unplace(+s.dataset.k)});
+$("snd").onclick=()=>{muted=!muted;try{localStorage.setItem("wr_muted",muted?"1":"0")}catch(e){}updateTop()};
+addEventListener("keydown",e=>{if(!cur||document.querySelector(".ov.on"))return;const ch=lang==="ar"?e.key:e.key.toUpperCase();
+  if(e.key==="Backspace"){for(let k=answer.length-1;k>=0;k--)if(answer[k]&&!answer[k].locked){unplace(k);break}return}
+  if(ch.length===1){const k=tiles.findIndex(t=>!t.used&&!t.gone&&t.ch===ch);if(k>=0)place(k)}});
+/* ---------- menus ---------- */
+function openWorlds(){stopDanger();busy=true;updateTop();
+  $("worldList").innerHTML=WORLDS.map((W,wi)=>{const st=S.stars[wi].reduce((a,b)=>a+b,0),lock=!S.unlocked[wi];
+    return `<button class="wcard${lock?" locked":""}" data-w="${wi}" style="background:${W.color}"><span class="wi">${lock?"🔒":W.icon}</span><span><b>${W.name} · <span class="ar" style="display:inline">${W.ar}</span></b><small>${W.scenes.length} levels · ★ ${st}/${W.scenes.length*3}${lock?" · finish the world before":""}</small></span></button>`}).join("");
+  $("ovStart").classList.add("on")}
+function openLevels(wi){const W=WORLDS[wi];$("lvTitle").textContent=`${W.icon} ${W.name}`;$("lvAr").textContent=W.ar;
+  const done=S.stars[wi];const firstOpen=done.findIndex(s=>!s);const open=firstOpen<0?W.scenes.length:firstOpen;
+  $("lvGrid").innerHTML=W.scenes.map((sc,i)=>{const lock=i>open;return `<button class="lv${lock?" locked":""}${i===open?" cur":""}" data-i="${i}">${lock?"🔒":i+1}<small>${"★".repeat(done[i])}${"☆".repeat(done[i]?3-done[i]:0)}</small></button>`}).join("");
+  $("lvGrid").dataset.w=wi;$("ovStart").classList.remove("on");$("ovLevels").classList.add("on")}
+$("worldList").addEventListener("click",e=>{const b=e.target.closest(".wcard");if(!b||b.classList.contains("locked"))return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}openLevels(+b.dataset.w)});
+$("lvGrid").addEventListener("click",e=>{const b=e.target.closest(".lv");if(!b||b.classList.contains("locked"))return;$("ovLevels").classList.remove("on");loadScene(+$("lvGrid").dataset.w,+b.dataset.i)});
+$("lvBack").onclick=()=>{$("ovLevels").classList.remove("on");openWorlds()};
+$("mapBtn").onclick=openWorlds;
+$("wwNext").onclick=()=>{$("ovWorld").classList.remove("on");loadScene(S.w+1,0)};
+$("wwMap").onclick=()=>{$("ovWorld").classList.remove("on");openWorlds()};
+$("mOk").onclick=()=>$("ovMsg").classList.remove("on");
+const fit=()=>{const r=$("stage").getBoundingClientRect();const vw=r.width<r.height*1.3?660:800,x0=(800-vw)/2+10;const h=Math.max(400*vw/800,vw*r.height/Math.max(1,r.width));svg.setAttribute("viewBox",`${x0} ${400-h} ${vw} ${h}`)};
+new ResizeObserver(fit).observe($("stage"));fit();
+base("road");car=makeCar(170,false);walker=makeWalker(330);setBubble(`Help the driver on a big adventure!<span class="ar">ساعد السواق في رحلة كبيرة!</span>`);
+updateTop();openWorlds();
+window.__wr={get S(){return S},WORLDS,loadScene,get tiles(){return tiles},place,get busy(){return busy},get cur(){return cur}};
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&!window.Capacitor)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>

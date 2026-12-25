@@ -1,0 +1,7 @@
+{
+  "appId": "com.technologic.wordroad",
+  "appName": "Word Road",
+  "webDir": "www",
+  "backgroundColor": "#1b2440",
+  "android": { "allowMixedContent": false }
+}
